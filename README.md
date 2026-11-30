@@ -26,13 +26,6 @@ docker compose up -d       # 로컬 DB 실행 (localhost:5432/nextstep_shop)
 docker compose down        # 로컬 DB 종료 (데이터는 볼륨에 남는다)
 ```
 
-## 문서
-
-- 요구사항: `docs/requirements/`
-- 도메인 용어 사전: `docs/glossary.md`
-- 의사결정 로그: `docs/decision-log.md`
-- AI 협업 규칙: `CLAUDE.md`
-
 ## 출처
 
 프로젝트 초기 설정은 [Setup Cucumber, Testcontainers, JUnit5 in Spring Boot](https://datmt.com/backend/java/javaee/setup-cucumber-testcontainers-junit5-in-spring-boot-project/)를 바탕으로 했습니다.
