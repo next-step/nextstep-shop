@@ -9,7 +9,6 @@ public final class GradeNames {
 
     private static final Map<String, Grade> 등급들 = Map.of(
             "일반", Grade.NORMAL,
-            "실버", Grade.SILVER,
             "골드", Grade.GOLD,
             "VIP", Grade.VIP);
 
