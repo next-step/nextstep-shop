@@ -1,6 +1,7 @@
 package nextstep.order.application;
 
 import lombok.RequiredArgsConstructor;
+import nextstep.common.domain.BusinessRuleException;
 import nextstep.coupon.domain.Coupon;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Member;
@@ -43,6 +44,8 @@ public class OrderService {
             if (c.getType() == 1) total -= c.getAmount();
             else if (c.getType() == 2) total = total - total * c.getRate() / 100;
             else if (c.getType() == 3) {    // 무료 배송 쿠폰
+                if (member.getGrade().name().equals("VIP"))
+                    throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
                 if (itemTotal >= 10000) freeShipping = true;    // 10,000원 미만이면 쿠폰 미적용
             }
         }
