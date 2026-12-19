@@ -4,8 +4,10 @@ import nextstep.common.domain.BusinessRuleException;
 import nextstep.coupon.domain.Coupon;
 import nextstep.fake.FakeCouponRepository;
 import nextstep.fake.FakeEmailSender;
+import nextstep.fake.FakeEmailSender.Email;
 import nextstep.fake.FakeMemberRepository;
 import nextstep.fake.FakePaymentClient;
+import nextstep.fake.FakePaymentClient.Payment;
 import nextstep.fake.FakeProductRepository;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
@@ -568,6 +570,103 @@ class OrderServiceTest {
             // 재고 확인이 모두 끝난 뒤에 차감하므로, 앞 상품(셔츠)도 그대로다
             assertThat(shirt.getStock()).isEqualTo(10);
             assertThat(coat.getStock()).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    class 부수_효과 {
+
+        @Test
+        void 주문이_성공하면_회원_카드로_결제_금액만큼_한_번_결제한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).cardNo("1111-2222-3333-4444").build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 20,000 + 3,000 = 23,000을 반환하고, 같은 금액으로 결제한다
+            assertThat(orderMoney).isEqualTo(23_000);
+            assertThat(paymentClient.payments()).containsExactly(new Payment("1111-2222-3333-4444", 23_000));
+        }
+
+        @Test
+        void 주문이_성공하면_회원_이메일로_주문_완료_메일을_한_번_보낸다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).email("buyer@nextstep.camp").build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+
+            // when
+            orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            assertThat(emailSender.emails()).containsExactly(new Email("buyer@nextstep.camp", "주문 완료: 23000"));
+        }
+
+        @Test
+        void 일요일에는_일요일_할인_뒤의_금액으로_결제하고_메일을_보낸다() {
+            // given
+            Clock sunday = fixedClock(LocalDate.of(2026, 12, 20)); // 일요일
+            OrderService sundayOrderService = new OrderService(memberRepository, productRepository, couponRepository, sunday, paymentClient, emailSender);
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).cardNo("1111-2222-3333-4444").email("buyer@nextstep.camp").build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+
+            // when
+            sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 20,000 + 3,000 − 1,000 = 22,000
+            assertThat(paymentClient.payments()).containsExactly(new Payment("1111-2222-3333-4444", 22_000));
+            assertThat(emailSender.emails()).containsExactly(new Email("buyer@nextstep.camp", "주문 완료: 22000"));
+        }
+
+        @Test
+        void VIP_회원의_무료_배송_쿠폰_주문이_거절되면_결제_메일_재고_차감이_없다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.VIP).build());
+            Product product = productRepository.save(aProduct().price(20_000).stock(10).build());
+            Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
+
+            // when
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()))
+                    .isInstanceOf(BusinessRuleException.class);
+
+            // then
+            assertThat(paymentClient.payments()).isEmpty();
+            assertThat(emailSender.emails()).isEmpty();
+            assertThat(product.getStock()).isEqualTo(10);
+        }
+
+        @Test
+        void 재고가_부족하면_결제와_메일이_없다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(20_000).stock(3).build());
+
+            // when
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(4), null))
+                    .hasMessage("재고 부족");
+
+            // then
+            assertThat(paymentClient.payments()).isEmpty();
+            assertThat(emailSender.emails()).isEmpty();
+        }
+
+        @Test
+        void 없는_쿠폰_코드로_주문하면_결제_메일_재고_차감이_없다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(20_000).stock(10).build());
+
+            // when
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(1), "NOPE"))
+                    .isInstanceOf(NullPointerException.class);
+
+            // then
+            assertThat(paymentClient.payments()).isEmpty();
+            assertThat(emailSender.emails()).isEmpty();
+            assertThat(product.getStock()).isEqualTo(10);
         }
     }
 
