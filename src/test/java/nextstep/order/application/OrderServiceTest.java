@@ -471,6 +471,41 @@ class OrderServiceTest {
         }
     }
 
+    @Nested
+    class 이상_동작 {
+
+        @Test
+        void 정액_쿠폰_금액이_상품_금액보다_크면_결제_금액이_음수가_된다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(9_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().fixedAmount(50_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 9,000 − 50,000 = −41,000 < 50,000 → −41,000 + 3,000 = −38,000
+            assertThat(orderMoney).isEqualTo(-38_000);
+        }
+
+        @Test
+        void 같은_상품을_두_줄로_나눠_주문하면_줄마다_재고를_확인해서_재고가_음수가_된다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product shirt = productRepository.save(aProduct().name("셔츠").price(20_000).stock(10).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(shirt.getId(), shirt.getId()), List.of(6, 6), null);
+
+            // then
+            // 줄마다 재고 10 ≥ 6을 따로 확인해서 통과 → 20,000 × 6 + 20,000 × 6 = 240,000. 50,000원 이상이라 배송비 없음
+            assertThat(orderMoney).isEqualTo(240_000);
+            // 10 − 6 − 6 = −2
+            assertThat(shirt.getStock()).isEqualTo(-2);
+        }
+    }
+
     private static Clock fixedClock(LocalDate date) {
         ZoneId zone = ZoneId.systemDefault();
         return Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
