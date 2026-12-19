@@ -28,6 +28,7 @@ public class OrderService {
     private final CouponRepository couponRepository;
     private final Clock clock;
     private final PaymentClient paymentClient;
+    private final EmailSender emailSender;
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
@@ -59,7 +60,7 @@ public class OrderService {
             Product p = productRepository.findById(productIds.get(i));
             p.setStock(p.getStock() - quantities.get(i));
         }
-        EmailSender.send(member.getEmail(), "주문 완료: " + total);
+        emailSender.send(member.getEmail(), "주문 완료: " + total);
         return total;
     }
 }
