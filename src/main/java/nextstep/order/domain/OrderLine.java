@@ -18,7 +18,7 @@ public class OrderLine {
     }
 
     public int price() {
-        return product.price(quantity);
+        return product.priceOf(quantity);
     }
 
     public void decreaseStock() {

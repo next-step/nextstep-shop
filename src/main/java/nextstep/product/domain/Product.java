@@ -36,7 +36,7 @@ public class Product {
         }
     }
 
-    public int price(int quantity) {
+    public int priceOf(int quantity) {
         return price * quantity;
     }
 

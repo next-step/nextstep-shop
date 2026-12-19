@@ -28,7 +28,7 @@ class ProductTest {
     void 주문_금액은_가격에_수량을_곱한_값이다() {
         Product product = new Product("코트", 10_000, 3);
 
-        assertThat(product.price(3)).isEqualTo(30_000);
+        assertThat(product.priceOf(3)).isEqualTo(30_000);
     }
 
     @Test
