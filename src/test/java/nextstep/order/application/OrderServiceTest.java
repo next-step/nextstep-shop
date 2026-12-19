@@ -408,6 +408,69 @@ class OrderServiceTest {
         }
     }
 
+    @Nested
+    class 일요일 {
+
+        private final Clock sunday = fixedClock(LocalDate.of(2026, 12, 20)); // 일요일
+        private final OrderService sundayOrderService = new OrderService(memberRepository, productRepository, couponRepository, sunday, paymentClient, emailSender);
+
+        @Test
+        void 일요일에는_1000원을_뺀다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+
+            // when
+            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 60,000. 50,000원 이상이라 배송비 없음 → 일요일 60,000 − 1,000 = 59,000
+            assertThat(orderMoney).isEqualTo(59_000);
+        }
+
+        @Test
+        void 일요일_할인은_배송비를_더한_뒤에_뺀다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+
+            // when
+            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 20,000 + 3,000 = 23,000 → 일요일 23,000 − 1,000 = 22,000
+            assertThat(orderMoney).isEqualTo(22_000);
+        }
+
+        @Test
+        void 배송비는_일요일_할인_전_금액으로_판단한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(50_500).build());
+
+            // when
+            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 50,500 ≥ 50,000이라 배송비 없음 → 일요일 50,500 − 1,000 = 49,500 (50,000 미만이 돼도 배송비가 붙지 않는다)
+            assertThat(orderMoney).isEqualTo(49_500);
+        }
+
+        @Test
+        void VIP_회원도_일요일_할인을_받는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.VIP).build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+
+            // when
+            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 20,000 × 0.9 = 18,000. VIP는 배송비 없음 → 일요일 18,000 − 1,000 = 17,000
+            assertThat(orderMoney).isEqualTo(17_000);
+        }
+    }
+
     private static Clock fixedClock(LocalDate date) {
         ZoneId zone = ZoneId.systemDefault();
         return Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
