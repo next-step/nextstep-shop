@@ -1,5 +1,7 @@
 package nextstep.order.application;
 
+import nextstep.common.domain.BusinessRuleException;
+import nextstep.coupon.domain.Coupon;
 import nextstep.fake.FakeCouponRepository;
 import nextstep.fake.FakeEmailSender;
 import nextstep.fake.FakeMemberRepository;
@@ -16,9 +18,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 
+import static nextstep.fixture.CouponBuilder.aCoupon;
 import static nextstep.fixture.MemberBuilder.aMember;
 import static nextstep.fixture.ProductBuilder.aProduct;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 레거시 OrderService의 현재 동작을 고정하는 테스트(특성 테스트).
@@ -121,6 +125,184 @@ class OrderServiceTest {
             // then
             // 60,001 × 0.9 = 54,000.9 → 54,000 (int 변환으로 버림). VIP는 배송비 없음
             assertThat(orderMoney).isEqualTo(54_000);
+        }
+    }
+
+    @Nested
+    class 쿠폰 {
+
+        @Test
+        void 정액_쿠폰은_할인_금액만큼_뺀다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().fixedAmount(3_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 60,000 − 3,000 = 57,000. 50,000원 이상이라 배송비 없음
+            assertThat(orderMoney).isEqualTo(57_000);
+        }
+
+        @Test
+        void 정액_쿠폰은_등급_할인_뒤의_금액에서_뺀다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.GOLD).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().fixedAmount(3_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 60,000 × 0.95 = 57,000 → 57,000 − 3,000 = 54,000. 50,000원 이상이라 배송비 없음
+            assertThat(orderMoney).isEqualTo(54_000);
+        }
+
+        @Test
+        void 정률_쿠폰은_할인율만큼_뺀다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().rate(10).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 60,000 − 60,000 × 10 / 100 = 54,000. 50,000원 이상이라 배송비 없음
+            assertThat(orderMoney).isEqualTo(54_000);
+        }
+
+        @Test
+        void 정률_쿠폰은_등급_할인_뒤의_금액에_적용한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.GOLD).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().rate(10).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 60,000 × 0.95 = 57,000 → 57,000 − 5,700 = 51,300. 50,000원 이상이라 배송비 없음
+            assertThat(orderMoney).isEqualTo(51_300);
+        }
+
+        @Test
+        void 정률_쿠폰_할인_금액의_원_미만은_버린다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(60_005).build());
+            Coupon coupon = couponRepository.save(aCoupon().rate(10).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 60,005 × 10 / 100 = 6,000.5 → 6,000 (정수 나눗셈) → 60,005 − 6,000 = 54,005
+            assertThat(orderMoney).isEqualTo(54_005);
+        }
+
+        @Test
+        void 무료_배송_쿠폰은_배송비를_면제하고_금액은_할인하지_않는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 20,000. 50,000원 미만이지만 무료 배송이라 배송비 없음
+            assertThat(orderMoney).isEqualTo(20_000);
+        }
+
+        @Test
+        void 무료_배송_쿠폰의_10000원_기준은_등급_할인_전_금액이다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.GOLD).build());
+            Product product = productRepository.save(aProduct().price(10_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 할인 전 10,000 ≥ 10,000이라 쿠폰 적용 → 10,000 × 0.95 = 9,500, 배송비 없음
+            assertThat(orderMoney).isEqualTo(9_500);
+        }
+
+        @Test
+        void 상품_금액_합계가_10000원_미만이면_무료_배송_쿠폰이_적용되지_않는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(9_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 할인 전 9,000 < 10,000이라 쿠폰 미적용 → 9,000 + 3,000 = 12,000
+            assertThat(orderMoney).isEqualTo(12_000);
+        }
+
+        @Test
+        void 처리하지_않는_종류의_쿠폰은_무시한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().unknownType(4).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 종류 4는 어느 분기에도 안 걸림 → 60,000 그대로. 50,000원 이상이라 배송비 없음
+            assertThat(orderMoney).isEqualTo(60_000);
+        }
+
+        @Test
+        void VIP_회원이_무료_배송_쿠폰을_쓰면_주문을_거절한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.VIP).build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
+
+            // when, then
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessage("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
+        }
+
+        @Test
+        void VIP_회원은_상품_금액이_10000원_미만이어도_무료_배송_쿠폰을_쓰면_주문을_거절한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.VIP).build());
+            Product product = productRepository.save(aProduct().price(9_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
+
+            // when, then
+            // 금액 기준을 보기 전에 VIP인지부터 확인한다
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessage("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
+        }
+
+        @Test
+        void 없는_쿠폰_코드로_주문하면_NullPointerException이_발생한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+
+            // when, then
+            // 저장소가 null을 돌려주고, null에서 getType()을 호출한다
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(1), "NOPE"))
+                    .isInstanceOf(NullPointerException.class);
         }
     }
 
