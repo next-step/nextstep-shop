@@ -8,12 +8,14 @@ import nextstep.coupon.domain.Coupon;
  * <pre>
  * Coupon fixed = aCoupon().fixedAmount(6_000).build();   // 정액
  * Coupon rate  = aCoupon().rate(10).build();             // 정률 10%
+ * Coupon free  = aCoupon().freeShipping().build();       // 무료 배송
  * </pre>
  */
 public class CouponBuilder {
 
     private static final int FIXED_AMOUNT = 1;
     private static final int FIXED_RATE = 2;
+    private static final int FREE_SHIPPING = 3;
 
     private String code = "COUPON-001";
     private int type = FIXED_AMOUNT;
@@ -40,6 +42,21 @@ public class CouponBuilder {
         this.type = FIXED_RATE;
         this.rate = rate;
         this.amount = 0;
+        return this;
+    }
+
+    public CouponBuilder freeShipping() {
+        this.type = FREE_SHIPPING;
+        this.amount = 0;
+        this.rate = 0;
+        return this;
+    }
+
+    /** 처리하는 분기가 없는 쿠폰 종류. 지금 동작(무시)을 고정할 때만 쓴다. */
+    public CouponBuilder unknownType(int type) {
+        this.type = type;
+        this.amount = 0;
+        this.rate = 0;
         return this;
     }
 
