@@ -306,6 +306,108 @@ class OrderServiceTest {
         }
     }
 
+    @Nested
+    class 배송비 {
+
+        @Test
+        void 금액이_50000원_미만이면_배송비_3000원이_붙는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 20,000 < 50,000 → 20,000 + 3,000 = 23,000
+            assertThat(orderMoney).isEqualTo(23_000);
+        }
+
+        @Test
+        void 금액이_50000원보다_1원_적으면_배송비가_붙는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(49_999).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 49,999 < 50,000 → 49,999 + 3,000 = 52,999
+            assertThat(orderMoney).isEqualTo(52_999);
+        }
+
+        @Test
+        void 금액이_정확히_50000원이면_배송비가_없다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(50_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 50,000은 50,000 미만이 아님 → 배송비 없음
+            assertThat(orderMoney).isEqualTo(50_000);
+        }
+
+        @Test
+        void 배송비_기준은_등급_할인_뒤의_금액이다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.GOLD).build());
+            Product product = productRepository.save(aProduct().price(52_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 52,000 × 0.95 = 49,400 < 50,000 → 49,400 + 3,000 = 52,400
+            assertThat(orderMoney).isEqualTo(52_400);
+        }
+
+        @Test
+        void 배송비_기준은_쿠폰_할인_뒤의_금액이다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(50_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().fixedAmount(3_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 50,000 − 3,000 = 47,000 < 50,000 → 47,000 + 3,000 = 50,000 (쿠폰을 써도 결제 금액이 같다)
+            assertThat(orderMoney).isEqualTo(50_000);
+        }
+
+        @Test
+        void VIP_회원은_금액이_50000원_미만이어도_배송비가_없다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.VIP).build());
+            Product product = productRepository.save(aProduct().price(20_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 20,000 × 0.9 = 18,000. VIP는 배송비 없음
+            assertThat(orderMoney).isEqualTo(18_000);
+        }
+
+        @Test
+        void 상품_없이_주문해도_배송비_3000원을_결제한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(), List.of(), null);
+
+            // then
+            // 상품 금액 0 < 50,000 → 0 + 3,000 = 3,000
+            assertThat(orderMoney).isEqualTo(3_000);
+        }
+    }
+
     private static Clock fixedClock(LocalDate date) {
         ZoneId zone = ZoneId.systemDefault();
         return Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
