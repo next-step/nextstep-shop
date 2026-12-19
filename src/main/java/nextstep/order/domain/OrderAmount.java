@@ -9,7 +9,7 @@ import java.time.LocalDate;
 public class OrderAmount {
 
     private static final int SHIPPING_FEE = 3_000;
-    private static final int SHIPPING_FEE_FREE_AMOUNT = 50_000;
+    private static final int MINIMUM_AMOUNT_WITHOUT_SHIPPING_FEE = 50_000;
     private static final int SUNDAY_DISCOUNT = 1_000;
     private static final int PERCENT = 100;
 
@@ -46,7 +46,7 @@ public class OrderAmount {
     }
 
     public OrderAmount addShippingFee(Grade grade) {
-        if (freeShipping || grade.isShippingFree() || amount >= SHIPPING_FEE_FREE_AMOUNT) {
+        if (freeShipping || grade.isShippingFree() || amount >= MINIMUM_AMOUNT_WITHOUT_SHIPPING_FEE) {
             return this;
         }
         return new OrderAmount(productTotal, amount + SHIPPING_FEE, freeShipping);
