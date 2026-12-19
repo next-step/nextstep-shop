@@ -27,6 +27,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final CouponRepository couponRepository;
     private final Clock clock;
+    private final PaymentClient paymentClient;
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
@@ -53,7 +54,7 @@ public class OrderService {
         if (!freeShipping && total < 50000 && !member.getGrade().name().equals("VIP")) total += 3000;
         if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) total -= 1000;
 
-        PaymentClient.pay(member.getCardNo(), total);   // static 외부 호출
+        paymentClient.pay(member.getCardNo(), total);
         for (int i = 0; i < productIds.size(); i++) {   // 재고 차감
             Product p = productRepository.findById(productIds.get(i));
             p.setStock(p.getStock() - quantities.get(i));

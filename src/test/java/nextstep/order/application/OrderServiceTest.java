@@ -2,6 +2,7 @@ package nextstep.order.application;
 
 import nextstep.fake.FakeCouponRepository;
 import nextstep.fake.FakeMemberRepository;
+import nextstep.fake.FakePaymentClient;
 import nextstep.fake.FakeProductRepository;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
@@ -26,8 +27,9 @@ class OrderServiceTest {
     private final FakeMemberRepository memberRepository = new FakeMemberRepository();
     private final FakeProductRepository productRepository = new FakeProductRepository();
     private final FakeCouponRepository couponRepository = new FakeCouponRepository();
+    private final FakePaymentClient paymentClient = new FakePaymentClient();
     private final Clock weekday = fixedClock(LocalDate.of(2026, 12, 14)); // 일요일이 아닌 아무 날
-    private final OrderService orderService = new OrderService(memberRepository, productRepository, couponRepository, weekday);
+    private final OrderService orderService = new OrderService(memberRepository, productRepository, couponRepository, weekday, paymentClient);
 
     @Test
     void 골드_회원은_상품_금액에서_5퍼센트_할인된_금액을_결제한다() {
@@ -41,7 +43,7 @@ class OrderServiceTest {
         // then
         // 60,000 × 0.95 = 57,000. 50,000원 이상이라 배송비 없음
         assertThat(orderMoney).isEqualTo(57_000);
-        // 결제·메일 발송은 static 호출이라 테스트에서 확인할 수 없다. 지금은 반환값만 검증한다.
+        // 결제는 FakePaymentClient가 기록만 한다. 메일 발송은 아직 static 호출이라 확인할 수 없다.
     }
 
     private static Clock fixedClock(LocalDate date) {
