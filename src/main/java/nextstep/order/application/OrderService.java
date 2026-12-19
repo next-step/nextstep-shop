@@ -1,9 +1,9 @@
 package nextstep.order.application;
 
 import lombok.RequiredArgsConstructor;
-import nextstep.common.domain.BusinessRuleException;
 import nextstep.coupon.domain.Coupon;
 import nextstep.coupon.infra.CouponRepository;
+import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
 import nextstep.order.domain.OrderAmount;
@@ -37,16 +37,7 @@ public class OrderService {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines orderLines = findOrderLines(productIds, quantities);
         OrderAmount orderAmount = new OrderAmount(orderLines.totalPrice()).discountByGrade(member.getGrade());
-
-        if (couponCode != null) {
-            Coupon c = couponRepository.findByCode(couponCode);
-            if (c.getType() == 1) orderAmount = orderAmount.minus(c.getAmount());
-            else if (c.getType() == 2) orderAmount = orderAmount.discountByRate(c.getRate());
-            else if (c.getType() == 3) {
-                if (member.getGrade().isVip()) throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
-                orderAmount = orderAmount.freeShippingFrom(10000);
-            }
-        }
+        orderAmount = applyCoupon(orderAmount, member.getGrade(), couponCode);
         orderAmount = orderAmount.addShippingFee(member.getGrade()).discountOnSunday(LocalDate.now(clock));
 
         int total = orderAmount.amount();
@@ -54,6 +45,14 @@ public class OrderService {
         orderLines.decreaseStock();
         emailSender.send(member.getEmail(), "주문 완료: " + total);
         return total;
+    }
+
+    private OrderAmount applyCoupon(OrderAmount orderAmount, Grade grade, String couponCode) {
+        if (couponCode == null) {
+            return orderAmount;
+        }
+        Coupon coupon = couponRepository.findByCode(couponCode);
+        return coupon.applyTo(orderAmount, grade);
     }
 
     private OrderLines findOrderLines(List<Long> productIds, List<Integer> quantities) {

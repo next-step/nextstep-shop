@@ -3,6 +3,8 @@ package nextstep.coupon.domain;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import nextstep.member.domain.Grade;
+import nextstep.order.domain.OrderAmount;
 
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
@@ -31,5 +33,10 @@ public class Coupon {
         this.type = type;
         this.amount = amount;
         this.rate = rate;
+    }
+
+    public OrderAmount applyTo(OrderAmount orderAmount, Grade grade) {
+        CouponPolicy policy = CouponType.policyOf(type, amount, rate);
+        return policy.apply(orderAmount, grade);
     }
 }
