@@ -8,6 +8,9 @@ import nextstep.member.domain.Member;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import static nextstep.fixture.MemberBuilder.aMember;
@@ -23,9 +26,9 @@ class OrderServiceTest {
     private final FakeMemberRepository memberRepository = new FakeMemberRepository();
     private final FakeProductRepository productRepository = new FakeProductRepository();
     private final FakeCouponRepository couponRepository = new FakeCouponRepository();
-    private final OrderService orderService = new OrderService(memberRepository, productRepository, couponRepository);
+    private final Clock weekday = fixedClock(LocalDate.of(2026, 12, 14)); // 일요일이 아닌 아무 날
+    private final OrderService orderService = new OrderService(memberRepository, productRepository, couponRepository, weekday);
 
-    // 주의: 이 테스트는 일요일에 실행하면 실패한다. 왜일까? (OrderService.order()를 읽어 보자)
     @Test
     void 골드_회원은_상품_금액에서_5퍼센트_할인된_금액을_결제한다() {
         // given
@@ -39,5 +42,10 @@ class OrderServiceTest {
         // 60,000 × 0.95 = 57,000. 50,000원 이상이라 배송비 없음
         assertThat(orderMoney).isEqualTo(57_000);
         // 결제·메일 발송은 static 호출이라 테스트에서 확인할 수 없다. 지금은 반환값만 검증한다.
+    }
+
+    private static Clock fixedClock(LocalDate date) {
+        ZoneId zone = ZoneId.systemDefault();
+        return Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
     }
 }
