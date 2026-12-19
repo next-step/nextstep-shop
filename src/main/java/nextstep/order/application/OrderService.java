@@ -6,6 +6,8 @@ import nextstep.coupon.domain.Coupon;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
+import nextstep.order.domain.OrderLine;
+import nextstep.order.domain.OrderLines;
 import nextstep.order.infra.EmailSender;
 import nextstep.order.infra.PaymentClient;
 import nextstep.product.domain.Product;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -32,7 +35,8 @@ public class OrderService {
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
-        int productTotal = calculateProductTotal(productIds, quantities);   // 할인 전 상품 금액 합계
+        OrderLines orderLines = findOrderLines(productIds, quantities);
+        int productTotal = orderLines.totalPrice();   // 할인 전 상품 금액 합계
         int total = applyGradeDiscount(member, productTotal);
 
         boolean freeShipping = false;
@@ -49,19 +53,18 @@ public class OrderService {
         total = applySundayDiscount(total);
 
         paymentClient.pay(member.getCardNo(), total);
-        decreaseStock(productIds, quantities);
+        orderLines.decreaseStock();
         emailSender.send(member.getEmail(), "주문 완료: " + total);
         return total;
     }
 
-    private int calculateProductTotal(List<Long> productIds, List<Integer> quantities) {
-        int total = 0;
+    private OrderLines findOrderLines(List<Long> productIds, List<Integer> quantities) {
+        List<OrderLine> orderLines = new ArrayList<>();
         for (int i = 0; i < productIds.size(); i++) {
             Product product = productRepository.findById(productIds.get(i));
-            product.validateStock(quantities.get(i));
-            total += product.price(quantities.get(i));
+            orderLines.add(new OrderLine(product, quantities.get(i)));
         }
-        return total;
+        return new OrderLines(orderLines);
     }
 
     private int applyGradeDiscount(Member member, int total) {
@@ -76,12 +79,5 @@ public class OrderService {
     private int applySundayDiscount(int total) {
         if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) return total - 1000;
         return total;
-    }
-
-    private void decreaseStock(List<Long> productIds, List<Integer> quantities) {
-        for (int i = 0; i < productIds.size(); i++) {
-            Product product = productRepository.findById(productIds.get(i));
-            product.decreaseStock(quantities.get(i));
-        }
     }
 }
