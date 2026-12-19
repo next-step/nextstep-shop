@@ -506,6 +506,71 @@ class OrderServiceTest {
         }
     }
 
+    @Nested
+    class 재고 {
+
+        @Test
+        void 주문이_성공하면_상품별로_주문_수량만큼_재고를_차감한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product shirt = productRepository.save(aProduct().name("셔츠").price(20_000).stock(10).build());
+            Product coat = productRepository.save(aProduct().name("코트").price(40_000).stock(5).build());
+
+            // when
+            orderService.order(member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 1), null);
+
+            // then
+            // 셔츠 10 − 2 = 8, 코트 5 − 1 = 4
+            assertThat(shirt.getStock()).isEqualTo(8);
+            assertThat(coat.getStock()).isEqualTo(4);
+        }
+
+        @Test
+        void 재고와_주문_수량이_같으면_주문할_수_있다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product shirt = productRepository.save(aProduct().name("셔츠").price(20_000).stock(3).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(shirt.getId()), List.of(3), null);
+
+            // then
+            // 재고 3 < 주문 3이 아니라 통과 → 20,000 × 3 = 60,000. 50,000원 이상이라 배송비 없음
+            assertThat(orderMoney).isEqualTo(60_000);
+            assertThat(shirt.getStock()).isZero();
+        }
+
+        @Test
+        void 재고가_주문_수량보다_적으면_재고_부족_예외가_발생한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product shirt = productRepository.save(aProduct().name("셔츠").price(20_000).stock(3).build());
+
+            // when, then
+            // BusinessRuleException이 아닌 RuntimeException이라 API에서는 400이 아니라 500이 된다
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(shirt.getId()), List.of(4), null))
+                    .isExactlyInstanceOf(RuntimeException.class)
+                    .hasMessage("재고 부족");
+        }
+
+        @Test
+        void 상품_하나라도_재고가_부족하면_어느_상품의_재고도_차감하지_않는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product shirt = productRepository.save(aProduct().name("셔츠").price(20_000).stock(10).build());
+            Product coat = productRepository.save(aProduct().name("코트").price(40_000).stock(1).build());
+
+            // when
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 2), null))
+                    .hasMessage("재고 부족");
+
+            // then
+            // 재고 확인이 모두 끝난 뒤에 차감하므로, 앞 상품(셔츠)도 그대로다
+            assertThat(shirt.getStock()).isEqualTo(10);
+            assertThat(coat.getStock()).isEqualTo(1);
+        }
+    }
+
     private static Clock fixedClock(LocalDate date) {
         ZoneId zone = ZoneId.systemDefault();
         return Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
