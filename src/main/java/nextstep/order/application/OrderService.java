@@ -36,23 +36,12 @@ public class OrderService {
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines orderLines = findOrderLines(productIds, quantities);
-        OrderAmount orderAmount = new OrderAmount(orderLines.totalPrice()).discountByGrade(member.getGrade());
-        orderAmount = applyCoupon(orderAmount, member.getGrade(), couponCode);
-        orderAmount = orderAmount.addShippingFee(member.getGrade()).discountOnSunday(LocalDate.now(clock));
+        int total = calculateAmount(orderLines, member.getGrade(), couponCode);
 
-        int total = orderAmount.amount();
         paymentClient.pay(member.getCardNo(), total);
         orderLines.decreaseStock();
         emailSender.send(member.getEmail(), "주문 완료: " + total);
         return total;
-    }
-
-    private OrderAmount applyCoupon(OrderAmount orderAmount, Grade grade, String couponCode) {
-        if (couponCode == null) {
-            return orderAmount;
-        }
-        Coupon coupon = couponRepository.findByCode(couponCode);
-        return coupon.applyTo(orderAmount, grade);
     }
 
     private OrderLines findOrderLines(List<Long> productIds, List<Integer> quantities) {
@@ -62,5 +51,23 @@ public class OrderService {
             orderLines.add(new OrderLine(product, quantities.get(i)));
         }
         return new OrderLines(orderLines);
+    }
+
+    /** 상품 금액 → 등급 할인 → 쿠폰 → 배송비 → 일요일 할인 순서로 계산한다. 순서가 곧 동작이다. */
+    private int calculateAmount(OrderLines orderLines, Grade grade, String couponCode) {
+        OrderAmount orderAmount = new OrderAmount(orderLines.totalPrice());
+        orderAmount = orderAmount.discountByGrade(grade);
+        orderAmount = applyCoupon(orderAmount, grade, couponCode);
+        orderAmount = orderAmount.addShippingFee(grade);
+        orderAmount = orderAmount.discountOnSunday(LocalDate.now(clock));
+        return orderAmount.amount();
+    }
+
+    private OrderAmount applyCoupon(OrderAmount orderAmount, Grade grade, String couponCode) {
+        if (couponCode == null) {
+            return orderAmount;
+        }
+        Coupon coupon = couponRepository.findByCode(couponCode);
+        return coupon.applyTo(orderAmount, grade);
     }
 }

@@ -302,7 +302,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(20_000).build());
 
             // when, then
-            // 저장소가 null을 돌려주고, null에서 getType()을 호출한다
+            // 저장소가 null을 돌려주고, null에 applyTo()를 보낸다
             assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(1), "NOPE"))
                     .isInstanceOf(NullPointerException.class);
         }
