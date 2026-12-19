@@ -1,0 +1,107 @@
+package nextstep.order.domain;
+
+import nextstep.member.domain.Grade;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class OrderAmountTest {
+
+    private static final LocalDate SUNDAY = LocalDate.of(2026, 12, 20);
+    private static final LocalDate WEEKDAY = LocalDate.of(2026, 12, 14);
+
+    @Test
+    void 처음_금액은_할인_전_상품_금액이다() {
+        assertThat(new OrderAmount(60_000).amount()).isEqualTo(60_000);
+    }
+
+    @Test
+    void 등급_할인을_적용한다() {
+        assertThat(new OrderAmount(60_000).discountByGrade(Grade.GOLD).amount()).isEqualTo(57_000);
+    }
+
+    @Nested
+    class 할인 {
+
+        @Test
+        void 정액만큼_뺀다() {
+            assertThat(new OrderAmount(20_000).minus(3_000).amount()).isEqualTo(17_000);
+        }
+
+        @Test
+        void 정액이_금액보다_크면_음수가_된다() {
+            assertThat(new OrderAmount(5_000).minus(10_000).amount()).isEqualTo(-5_000);
+        }
+
+        @Test
+        void 할인율만큼_빼고_할인_금액의_원_미만은_버린다() {
+            // 10,005 × 10 / 100 = 1,000 (정수 나눗셈) → 10,005 − 1,000 = 9,005
+            assertThat(new OrderAmount(10_005).discountByRate(10).amount()).isEqualTo(9_005);
+        }
+    }
+
+    @Nested
+    class 배송비 {
+
+        @Test
+        void 금액이_50000원_미만이면_3000원을_더한다() {
+            assertThat(new OrderAmount(49_999).addShippingFee(Grade.NORMAL).amount()).isEqualTo(52_999);
+        }
+
+        @Test
+        void 금액이_50000원이면_더하지_않는다() {
+            assertThat(new OrderAmount(50_000).addShippingFee(Grade.NORMAL).amount()).isEqualTo(50_000);
+        }
+
+        @Test
+        void 배송비가_면제되는_등급이면_더하지_않는다() {
+            assertThat(new OrderAmount(20_000).addShippingFee(Grade.VIP).amount()).isEqualTo(20_000);
+        }
+
+        @Test
+        void 기준은_할인_뒤의_금액이다() {
+            OrderAmount orderAmount = new OrderAmount(50_000).minus(1_000);
+
+            assertThat(orderAmount.addShippingFee(Grade.NORMAL).amount()).isEqualTo(52_000);
+        }
+
+        @Test
+        void 할인_전_상품_금액이_무료_배송_기준_이상이면_무료_배송이라_더하지_않는다() {
+            OrderAmount orderAmount = new OrderAmount(10_000).freeShippingFrom(10_000);
+
+            assertThat(orderAmount.addShippingFee(Grade.NORMAL).amount()).isEqualTo(10_000);
+        }
+
+        @Test
+        void 할인_전_상품_금액이_무료_배송_기준_미만이면_배송비를_더한다() {
+            OrderAmount orderAmount = new OrderAmount(9_999).freeShippingFrom(10_000);
+
+            assertThat(orderAmount.addShippingFee(Grade.NORMAL).amount()).isEqualTo(12_999);
+        }
+
+        @Test
+        void 무료_배송_기준은_등급_할인_전_금액으로_판단한다() {
+            // 10,500 × 0.95 = 9,975지만 할인 전 10,500 ≥ 10,000이라 무료 배송
+            OrderAmount orderAmount = new OrderAmount(10_500).discountByGrade(Grade.GOLD).freeShippingFrom(10_000);
+
+            assertThat(orderAmount.addShippingFee(Grade.GOLD).amount()).isEqualTo(9_975);
+        }
+    }
+
+    @Nested
+    class 일요일 {
+
+        @Test
+        void 일요일이면_1000원을_뺀다() {
+            assertThat(new OrderAmount(60_000).discountOnSunday(SUNDAY).amount()).isEqualTo(59_000);
+        }
+
+        @Test
+        void 일요일이_아니면_빼지_않는다() {
+            assertThat(new OrderAmount(60_000).discountOnSunday(WEEKDAY).amount()).isEqualTo(60_000);
+        }
+    }
+}

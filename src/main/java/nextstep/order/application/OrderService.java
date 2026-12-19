@@ -6,6 +6,7 @@ import nextstep.coupon.domain.Coupon;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
+import nextstep.order.domain.OrderAmount;
 import nextstep.order.domain.OrderLine;
 import nextstep.order.domain.OrderLines;
 import nextstep.order.infra.EmailSender;
@@ -16,7 +17,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,22 +36,20 @@ public class OrderService {
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines orderLines = findOrderLines(productIds, quantities);
-        int productTotal = orderLines.totalPrice();   // 할인 전 상품 금액 합계
-        int total = applyGradeDiscount(member, productTotal);
+        OrderAmount orderAmount = new OrderAmount(orderLines.totalPrice()).discountByGrade(member.getGrade());
 
-        boolean freeShipping = false;
         if (couponCode != null) {
             Coupon c = couponRepository.findByCode(couponCode);
-            if (c.getType() == 1) total -= c.getAmount();
-            else if (c.getType() == 2) total = total - total * c.getRate() / 100;
+            if (c.getType() == 1) orderAmount = orderAmount.minus(c.getAmount());
+            else if (c.getType() == 2) orderAmount = orderAmount.discountByRate(c.getRate());
             else if (c.getType() == 3) {
                 if (member.getGrade().isVip()) throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
-                freeShipping = productTotal >= 10000;
+                orderAmount = orderAmount.freeShippingFrom(10000);
             }
         }
-        total = addShippingFee(member, total, freeShipping);
-        total = applySundayDiscount(total);
+        orderAmount = orderAmount.addShippingFee(member.getGrade()).discountOnSunday(LocalDate.now(clock));
 
+        int total = orderAmount.amount();
         paymentClient.pay(member.getCardNo(), total);
         orderLines.decreaseStock();
         emailSender.send(member.getEmail(), "주문 완료: " + total);
@@ -65,19 +63,5 @@ public class OrderService {
             orderLines.add(new OrderLine(product, quantities.get(i)));
         }
         return new OrderLines(orderLines);
-    }
-
-    private int applyGradeDiscount(Member member, int total) {
-        return member.getGrade().discount(total);
-    }
-
-    private int addShippingFee(Member member, int total, boolean freeShipping) {
-        if (!freeShipping && total < 50000 && !member.getGrade().isShippingFree()) return total + 3000;
-        return total;
-    }
-
-    private int applySundayDiscount(int total) {
-        if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) return total - 1000;
-        return total;
     }
 }
