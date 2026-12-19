@@ -21,7 +21,7 @@ public class OrderAmount {
         this(productTotal, productTotal, false);
     }
 
-    public OrderAmount(int productTotal, int amount, boolean freeShipping) {
+    private OrderAmount(int productTotal, int amount, boolean freeShipping) {
         this.productTotal = productTotal;
         this.amount = amount;
         this.freeShipping = freeShipping;
