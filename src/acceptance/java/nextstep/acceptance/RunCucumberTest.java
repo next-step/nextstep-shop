@@ -13,5 +13,6 @@ import static io.cucumber.junit.platform.engine.Constants.PLUGIN_PROPERTY_NAME;
 @SelectClasspathResource("features")
 @ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "nextstep.acceptance")
 @ConfigurationParameter(key = PLUGIN_PROPERTY_NAME, value = "pretty")
+// 기본 태그 필터(not @todo)는 junit-platform.properties에 있다 — 명령행 -Dcucumber.filter.tags로 덮어쓸 수 있게.
 public class RunCucumberTest {
 }
