@@ -35,6 +35,11 @@ public class Coupon {
         this.rate = rate;
     }
 
+    /** 할인 전 상품 금액으로 바로 적용한다. */
+    public OrderAmount applyTo(int productTotal, Grade grade) {
+        return applyTo(new OrderAmount(productTotal), grade);
+    }
+
     public OrderAmount applyTo(OrderAmount orderAmount, Grade grade) {
         CouponPolicy policy = CouponType.policyOf(type, amount, rate);
         return policy.apply(orderAmount, grade);

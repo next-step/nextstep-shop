@@ -18,7 +18,7 @@ class CouponPolicyTest {
         void 할인_금액만큼_뺀다() {
             CouponPolicy policy = new FixedAmountDiscount(3_000);
 
-            assertThat(policy.apply(new OrderAmount(20_000), Grade.NORMAL).amount()).isEqualTo(17_000);
+            assertThat(policy.apply(20_000, Grade.NORMAL).amount()).isEqualTo(17_000);
         }
     }
 
@@ -29,7 +29,7 @@ class CouponPolicyTest {
         void 할인율만큼_뺀다() {
             CouponPolicy policy = new RateDiscount(10);
 
-            assertThat(policy.apply(new OrderAmount(20_000), Grade.NORMAL).amount()).isEqualTo(18_000);
+            assertThat(policy.apply(20_000, Grade.NORMAL).amount()).isEqualTo(18_000);
         }
     }
 
@@ -40,7 +40,7 @@ class CouponPolicyTest {
         void 금액은_할인하지_않고_배송비를_면제한다() {
             CouponPolicy policy = new FreeShipping();
 
-            OrderAmount orderAmount = policy.apply(new OrderAmount(20_000), Grade.NORMAL);
+            OrderAmount orderAmount = policy.apply(20_000, Grade.NORMAL);
 
             assertThat(orderAmount.amount()).isEqualTo(20_000);
             assertThat(orderAmount.addShippingFee(Grade.NORMAL).amount()).isEqualTo(20_000);
@@ -50,7 +50,7 @@ class CouponPolicyTest {
         void 할인_전_상품_금액이_10000원_미만이면_배송비를_면제하지_않는다() {
             CouponPolicy policy = new FreeShipping();
 
-            OrderAmount orderAmount = policy.apply(new OrderAmount(9_999), Grade.NORMAL);
+            OrderAmount orderAmount = policy.apply(9_999, Grade.NORMAL);
 
             assertThat(orderAmount.addShippingFee(Grade.NORMAL).amount()).isEqualTo(12_999);
         }
@@ -59,7 +59,7 @@ class CouponPolicyTest {
         void VIP_회원이_쓰면_금액과_관계없이_거절한다() {
             CouponPolicy policy = new FreeShipping();
 
-            assertThatThrownBy(() -> policy.apply(new OrderAmount(9_000), Grade.VIP))
+            assertThatThrownBy(() -> policy.apply(9_000, Grade.VIP))
                     .isInstanceOf(BusinessRuleException.class)
                     .hasMessage("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
         }
@@ -72,7 +72,7 @@ class CouponPolicyTest {
         void 금액을_그대로_둔다() {
             CouponPolicy policy = new NoDiscount();
 
-            assertThat(policy.apply(new OrderAmount(20_000), Grade.NORMAL).amount()).isEqualTo(20_000);
+            assertThat(policy.apply(20_000, Grade.NORMAL).amount()).isEqualTo(20_000);
         }
     }
 }

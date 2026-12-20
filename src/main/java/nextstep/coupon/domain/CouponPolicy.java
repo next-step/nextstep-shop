@@ -10,4 +10,9 @@ import nextstep.order.domain.OrderAmount;
 public interface CouponPolicy {
 
     OrderAmount apply(OrderAmount orderAmount, Grade grade);
+
+    /** 할인 전 상품 금액으로 바로 적용한다. */
+    default OrderAmount apply(int productTotal, Grade grade) {
+        return apply(new OrderAmount(productTotal), grade);
+    }
 }
