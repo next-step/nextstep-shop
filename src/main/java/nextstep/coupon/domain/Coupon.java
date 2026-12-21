@@ -48,7 +48,7 @@ public class Coupon {
     }
 
     public OrderAmount applyTo(OrderAmount orderAmount, Grade grade) {
-        CouponPolicy policy = CouponType.policyOf(type, amount, rate, maxDiscountAmount);
+        CouponPolicy policy = CouponType.policyOf(type, new DiscountTerms(amount, rate, maxDiscountAmount));
         return policy.apply(orderAmount, grade);
     }
 }

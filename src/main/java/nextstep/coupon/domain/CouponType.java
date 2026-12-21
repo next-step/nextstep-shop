@@ -4,26 +4,26 @@ package nextstep.coupon.domain;
 public enum CouponType {
     FIXED_AMOUNT(1) {
         @Override
-        CouponPolicy policy(int amount, int rate, int maxDiscountAmount) {
-            return new FixedAmountDiscount(amount);
+        CouponPolicy policy(DiscountTerms terms) {
+            return new FixedAmountDiscount(terms.amount());
         }
     },
     RATE(2) {
         @Override
-        CouponPolicy policy(int amount, int rate, int maxDiscountAmount) {
-            return new RateDiscount(rate);
+        CouponPolicy policy(DiscountTerms terms) {
+            return new RateDiscount(terms.rate());
         }
     },
     FREE_SHIPPING(3) {
         @Override
-        CouponPolicy policy(int amount, int rate, int maxDiscountAmount) {
+        CouponPolicy policy(DiscountTerms terms) {
             return new FreeShipping();
         }
     },
     CAPPED_RATE(4) {
         @Override
-        CouponPolicy policy(int amount, int rate, int maxDiscountAmount) {
-            return new CappedRateDiscount(rate, maxDiscountAmount);
+        CouponPolicy policy(DiscountTerms terms) {
+            return new CappedRateDiscount(terms.rate(), terms.maxDiscountAmount());
         }
     };
 
@@ -33,13 +33,13 @@ public enum CouponType {
         this.code = code;
     }
 
-    abstract CouponPolicy policy(int amount, int rate, int maxDiscountAmount);
+    abstract CouponPolicy policy(DiscountTerms terms);
 
     /** 코드에 맞는 할인 규칙. 처리하지 않는 코드는 할인 없음이다. */
-    static CouponPolicy policyOf(int code, int amount, int rate, int maxDiscountAmount) {
+    static CouponPolicy policyOf(int code, DiscountTerms terms) {
         for (CouponType couponType : values()) {
             if (couponType.code == code) {
-                return couponType.policy(amount, rate, maxDiscountAmount);
+                return couponType.policy(terms);
             }
         }
         return new NoDiscount();
