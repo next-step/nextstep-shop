@@ -34,6 +34,18 @@ class CouponPolicyTest {
     }
 
     @Nested
+    class 한도가_있는_정률_할인 {
+
+        @Test
+        void 할인율만큼_빼되_할인_금액은_한도를_넘지_않는다() {
+            CouponPolicy policy = new CappedRateDiscount(20, 10_000);
+
+            assertThat(policy.apply(30_000, Grade.NORMAL).amount()).isEqualTo(24_000);
+            assertThat(policy.apply(60_000, Grade.NORMAL).amount()).isEqualTo(50_000);
+        }
+    }
+
+    @Nested
     class 무료_배송 {
 
         @Test

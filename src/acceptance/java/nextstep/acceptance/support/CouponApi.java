@@ -10,9 +10,10 @@ import static io.restassured.http.ContentType.JSON;
 
 public final class CouponApi {
 
-    /** Coupon.type 값. 1: 정액, 2: 정률 */
+    /** Coupon.type 값. 1: 정액, 2: 정률, 4: 할인 한도가 있는 정률 */
     private static final int 정액 = 1;
     private static final int 정률 = 2;
+    private static final int 한도_정률 = 4;
 
     private CouponApi() {
     }
@@ -23,6 +24,10 @@ public final class CouponApi {
 
     public static ExtractableResponse<Response> 정률_쿠폰을_등록한다(String 코드, int 할인율) {
         return 등록한다(Map.of("code", 코드, "type", 정률, "amount", 0, "rate", 할인율));
+    }
+
+    public static ExtractableResponse<Response> 한도_정률_쿠폰을_등록한다(String 코드, int 할인율, int 할인_한도) {
+        return 등록한다(Map.of("code", 코드, "type", 한도_정률, "amount", 0, "rate", 할인율, "maxDiscountAmount", 할인_한도));
     }
 
     public static ExtractableResponse<Response> 조회한다(String 코드) {

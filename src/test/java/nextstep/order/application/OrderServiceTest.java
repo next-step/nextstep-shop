@@ -258,13 +258,13 @@ class OrderServiceTest {
             // given
             Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
             Product product = productRepository.save(aProduct().price(60_000).build());
-            Coupon coupon = couponRepository.save(aCoupon().unknownType(4).build());
+            Coupon coupon = couponRepository.save(aCoupon().unknownType(99).build());
 
             // when
             int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
 
             // then
-            // 종류 4는 어느 분기에도 안 걸림 → 60,000 그대로. 50,000원 이상이라 배송비 없음
+            // 종류 99는 어느 분기에도 안 걸림 (3단계에서 4가 한도 정률 쿠폰이 되어 99로 바꿈) → 60,000 그대로. 50,000원 이상이라 배송비 없음
             assertThat(orderMoney).isEqualTo(60_000);
         }
 

@@ -33,8 +33,15 @@ class CouponTest {
     }
 
     @Test
+    void 한도가_있는_정률_쿠폰은_할인_금액을_한도까지만_적용한다() {
+        Coupon coupon = aCoupon().cappedRate(20, 10_000).build();
+
+        assertThat(coupon.applyTo(60_000, Grade.NORMAL).amount()).isEqualTo(50_000);
+    }
+
+    @Test
     void 처리하지_않는_종류의_쿠폰은_아무것도_하지_않는다() {
-        Coupon coupon = aCoupon().unknownType(4).build();
+        Coupon coupon = aCoupon().unknownType(99).build();
 
         assertThat(coupon.applyTo(20_000, Grade.NORMAL).amount()).isEqualTo(20_000);
     }

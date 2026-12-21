@@ -54,6 +54,34 @@ class OrderAmountTest {
     }
 
     @Nested
+    class 한도가_있는_정률_할인 {
+
+        @Test
+        void 할인_금액이_한도_미만이면_비율만큼_뺀다() {
+            // 30,000 × 20% = 6,000 < 10,000
+            assertThat(new OrderAmount(30_000).discountByRate(20, 10_000).amount()).isEqualTo(24_000);
+        }
+
+        @Test
+        void 할인_금액이_한도와_같으면_한도만큼_뺀다() {
+            // 50,000 × 20% = 10,000
+            assertThat(new OrderAmount(50_000).discountByRate(20, 10_000).amount()).isEqualTo(40_000);
+        }
+
+        @Test
+        void 할인_금액이_한도를_넘으면_한도까지만_뺀다() {
+            // 57,000 × 20% = 11,400 > 10,000
+            assertThat(new OrderAmount(57_000).discountByRate(20, 10_000).amount()).isEqualTo(47_000);
+        }
+
+        @Test
+        void 할인_금액의_원_미만은_버린다() {
+            // 10,005 × 20 / 100 = 2,001 (정수 나눗셈) → 8,004
+            assertThat(new OrderAmount(10_005).discountByRate(20, 10_000).amount()).isEqualTo(8_004);
+        }
+    }
+
+    @Nested
     class 배송비 {
 
         @Test

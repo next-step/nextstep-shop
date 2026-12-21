@@ -41,6 +41,11 @@ public class OrderAmount {
         return minus(amount * rate / PERCENT);
     }
 
+    /** 할인율로 계산한 할인 금액이 한도를 넘으면 한도까지만 뺀다. 원 미만은 버린다. */
+    public OrderAmount discountByRate(int rate, int maxDiscount) {
+        return minus(Math.min(amount * rate / PERCENT, maxDiscount));
+    }
+
     /** 할인 전 상품 금액이 기준 이상이면 무료 배송이다. */
     public OrderAmount freeShippingFrom(int minimumProductTotal) {
         return new OrderAmount(productTotal, amount, productTotal >= minimumProductTotal);

@@ -20,6 +20,11 @@ public class CouponSteps {
         assertThat(CouponApi.정률_쿠폰을_등록한다(코드, 할인율).statusCode()).as("쿠폰 등록 응답").isEqualTo(201);
     }
 
+    @Given("할인율이 {int}%이고 할인 한도가 {int}원인 정률 쿠폰 {string}(이)(가) 있다")
+    public void 한도_정률_쿠폰이_있다(int 할인율, int 할인_한도, String 코드) {
+        assertThat(CouponApi.한도_정률_쿠폰을_등록한다(코드, 할인율, 할인_한도).statusCode()).as("쿠폰 등록 응답").isEqualTo(201);
+    }
+
     @Then("쿠폰 {string}(을)(를) 조회하면 할인 금액은 {int}원이다")
     public void 쿠폰_할인_금액(String 코드, int 할인_금액) {
         assertThat(조회한다(코드).jsonPath().getInt("amount")).as("쿠폰 \"" + 코드 + "\"의 할인 금액").isEqualTo(할인_금액);
