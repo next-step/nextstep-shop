@@ -36,14 +36,18 @@ public class OrderAmount {
         return new OrderAmount(productTotal, amount - Math.min(discount, amount), freeShipping);
     }
 
-    /** 할인 금액(금액 × 할인율 / 100)의 원 미만은 정수 나눗셈으로 버린다. */
     public OrderAmount discountByRate(int rate) {
-        return minus(amount * rate / PERCENT);
+        return minus(discountOf(rate));
     }
 
-    /** 할인율로 계산한 할인 금액이 한도를 넘으면 한도까지만 뺀다. 원 미만은 버린다. */
+    /** 할인 금액이 한도를 넘으면 한도까지만 뺀다. */
     public OrderAmount discountByRate(int rate, int maxDiscount) {
-        return minus(Math.min(amount * rate / PERCENT, maxDiscount));
+        return minus(Math.min(discountOf(rate), maxDiscount));
+    }
+
+    /** 할인율로 계산한 할인 금액. 원 미만은 정수 나눗셈으로 버린다. */
+    private int discountOf(int rate) {
+        return amount * rate / PERCENT;
     }
 
     /** 할인 전 상품 금액이 기준 이상이면 무료 배송이다. */
