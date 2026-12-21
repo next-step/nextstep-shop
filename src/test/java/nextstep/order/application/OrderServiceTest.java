@@ -306,6 +306,21 @@ class OrderServiceTest {
             assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(1), "NOPE"))
                     .isInstanceOf(NullPointerException.class);
         }
+
+        @Test
+        void 정액_쿠폰_금액이_상품_금액보다_크면_상품_금액만큼만_할인하고_배송비는_붙는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(9_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().fixedAmount(50_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 3단계 버그 수정: 9,000만 할인 → 0 < 50,000 → 0 + 3,000 = 3,000 (이전 동작: −38,000)
+            assertThat(orderMoney).isEqualTo(3_000);
+        }
     }
 
     @Nested
@@ -475,21 +490,6 @@ class OrderServiceTest {
 
     @Nested
     class 이상_동작 {
-
-        @Test
-        void 정액_쿠폰_금액이_상품_금액보다_크면_결제_금액이_음수가_된다() {
-            // given
-            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
-            Product product = productRepository.save(aProduct().price(9_000).build());
-            Coupon coupon = couponRepository.save(aCoupon().fixedAmount(50_000).build());
-
-            // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
-
-            // then
-            // 9,000 − 50,000 = −41,000 < 50,000 → −41,000 + 3,000 = −38,000
-            assertThat(orderMoney).isEqualTo(-38_000);
-        }
 
         @Test
         void 같은_상품을_두_줄로_나눠_주문하면_줄마다_재고를_확인해서_재고가_음수가_된다() {

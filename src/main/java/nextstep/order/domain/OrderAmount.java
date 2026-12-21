@@ -31,8 +31,9 @@ public class OrderAmount {
         return new OrderAmount(productTotal, grade.discount(amount), freeShipping);
     }
 
+    /** 할인은 지금 금액까지만 적용한다. 쿠폰·일요일 할인 모두 금액을 0원보다 작게 만들지 않는다. */
     public OrderAmount minus(int discount) {
-        return new OrderAmount(productTotal, amount - discount, freeShipping);
+        return new OrderAmount(productTotal, amount - Math.min(discount, amount), freeShipping);
     }
 
     /** 할인 금액(금액 × 할인율 / 100)의 원 미만은 정수 나눗셈으로 버린다. */
