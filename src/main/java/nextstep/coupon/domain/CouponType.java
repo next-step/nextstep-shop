@@ -1,5 +1,7 @@
 package nextstep.coupon.domain;
 
+import java.util.Arrays;
+
 /** 쿠폰 종류 코드(DB의 type 값)와 할인 규칙의 연결. */
 public enum CouponType {
     FIXED_AMOUNT(1) {
@@ -37,11 +39,10 @@ public enum CouponType {
 
     /** 코드에 맞는 할인 규칙. 처리하지 않는 코드는 할인 없음이다. */
     static CouponPolicy policyOf(int code, DiscountTerms terms) {
-        for (CouponType couponType : values()) {
-            if (couponType.code == code) {
-                return couponType.policy(terms);
-            }
-        }
-        return new NoDiscount();
+        return Arrays.stream(values())
+                .filter(couponType -> couponType.code == code)
+                .findFirst()
+                .map(couponType -> couponType.policy(terms))
+                .orElseGet(NoDiscount::new);
     }
 }
