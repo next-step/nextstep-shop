@@ -28,15 +28,27 @@ public class Coupon {
 
     private int rate;
 
+    private int maxDiscountAmount; // 할인 한도. 한도가 있는 정률 쿠폰만 쓴다
+
     public Coupon(String code, int type, int amount, int rate) {
+        this(code, type, amount, rate, 0);
+    }
+
+    public Coupon(String code, int type, int amount, int rate, int maxDiscountAmount) {
         this.code = code;
         this.type = type;
         this.amount = amount;
         this.rate = rate;
+        this.maxDiscountAmount = maxDiscountAmount;
+    }
+
+    /** 할인 전 상품 금액으로 바로 적용한다. */
+    public OrderAmount applyTo(int productTotal, Grade grade) {
+        return applyTo(new OrderAmount(productTotal), grade);
     }
 
     public OrderAmount applyTo(OrderAmount orderAmount, Grade grade) {
-        CouponPolicy policy = CouponType.policyOf(type, amount, rate);
+        CouponPolicy policy = CouponType.policyOf(type, new DiscountTerms(amount, rate, maxDiscountAmount));
         return policy.apply(orderAmount, grade);
     }
 }

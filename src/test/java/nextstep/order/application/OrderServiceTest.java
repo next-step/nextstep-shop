@@ -258,13 +258,13 @@ class OrderServiceTest {
             // given
             Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
             Product product = productRepository.save(aProduct().price(60_000).build());
-            Coupon coupon = couponRepository.save(aCoupon().unknownType(4).build());
+            Coupon coupon = couponRepository.save(aCoupon().unknownType(99).build());
 
             // when
             int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
 
             // then
-            // 종류 4는 어느 분기에도 안 걸림 → 60,000 그대로. 50,000원 이상이라 배송비 없음
+            // 종류 99는 어느 분기에도 안 걸림 (3단계에서 4가 한도 정률 쿠폰이 되어 99로 바꿈) → 60,000 그대로. 50,000원 이상이라 배송비 없음
             assertThat(orderMoney).isEqualTo(60_000);
         }
 
@@ -305,6 +305,21 @@ class OrderServiceTest {
             // 저장소가 null을 돌려주고, null에 applyTo()를 보낸다
             assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(1), "NOPE"))
                     .isInstanceOf(NullPointerException.class);
+        }
+
+        @Test
+        void 정액_쿠폰_금액이_상품_금액보다_크면_상품_금액만큼만_할인하고_배송비는_붙는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(9_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().fixedAmount(50_000).build());
+
+            // when
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+
+            // then
+            // 3단계 버그 수정: 9,000만 할인 → 0 < 50,000 → 0 + 3,000 = 3,000 (이전 동작: −38,000)
+            assertThat(orderMoney).isEqualTo(3_000);
         }
     }
 
@@ -475,21 +490,6 @@ class OrderServiceTest {
 
     @Nested
     class 이상_동작 {
-
-        @Test
-        void 정액_쿠폰_금액이_상품_금액보다_크면_결제_금액이_음수가_된다() {
-            // given
-            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
-            Product product = productRepository.save(aProduct().price(9_000).build());
-            Coupon coupon = couponRepository.save(aCoupon().fixedAmount(50_000).build());
-
-            // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
-
-            // then
-            // 9,000 − 50,000 = −41,000 < 50,000 → −41,000 + 3,000 = −38,000
-            assertThat(orderMoney).isEqualTo(-38_000);
-        }
 
         @Test
         void 같은_상품을_두_줄로_나눠_주문하면_줄마다_재고를_확인해서_재고가_음수가_된다() {

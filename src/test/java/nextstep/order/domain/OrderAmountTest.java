@@ -32,14 +32,52 @@ class OrderAmountTest {
         }
 
         @Test
-        void 정액이_금액보다_크면_음수가_된다() {
-            assertThat(new OrderAmount(5_000).minus(10_000).amount()).isEqualTo(-5_000);
+        void 할인이_금액보다_크면_금액만큼만_빼서_0원이_된다() {
+            assertThat(new OrderAmount(5_000).minus(10_000).amount()).isZero();
+        }
+
+        @Test
+        void 할인이_금액과_같으면_0원이_된다() {
+            assertThat(new OrderAmount(5_000).minus(5_000).amount()).isZero();
+        }
+
+        @Test
+        void 할인율이_100퍼센트를_넘어도_금액만큼만_뺀다() {
+            assertThat(new OrderAmount(9_000).discountByRate(150).amount()).isZero();
         }
 
         @Test
         void 할인율만큼_빼고_할인_금액의_원_미만은_버린다() {
             // 10,005 × 10 / 100 = 1,000 (정수 나눗셈) → 10,005 − 1,000 = 9,005
             assertThat(new OrderAmount(10_005).discountByRate(10).amount()).isEqualTo(9_005);
+        }
+    }
+
+    @Nested
+    class 한도가_있는_정률_할인 {
+
+        @Test
+        void 할인_금액이_한도_미만이면_비율만큼_뺀다() {
+            // 30,000 × 20% = 6,000 < 10,000
+            assertThat(new OrderAmount(30_000).discountByRate(20, 10_000).amount()).isEqualTo(24_000);
+        }
+
+        @Test
+        void 할인_금액이_한도와_같으면_한도만큼_뺀다() {
+            // 50,000 × 20% = 10,000
+            assertThat(new OrderAmount(50_000).discountByRate(20, 10_000).amount()).isEqualTo(40_000);
+        }
+
+        @Test
+        void 할인_금액이_한도를_넘으면_한도까지만_뺀다() {
+            // 57,000 × 20% = 11,400 > 10,000
+            assertThat(new OrderAmount(57_000).discountByRate(20, 10_000).amount()).isEqualTo(47_000);
+        }
+
+        @Test
+        void 할인_금액의_원_미만은_버린다() {
+            // 10,005 × 20 / 100 = 2,001 (정수 나눗셈) → 8,004
+            assertThat(new OrderAmount(10_005).discountByRate(20, 10_000).amount()).isEqualTo(8_004);
         }
     }
 
@@ -97,6 +135,11 @@ class OrderAmountTest {
         @Test
         void 일요일이면_1000원을_뺀다() {
             assertThat(new OrderAmount(60_000).discountOnSunday(SUNDAY).amount()).isEqualTo(59_000);
+        }
+
+        @Test
+        void 일요일_할인_뒤에도_0원보다_작아지지_않는다() {
+            assertThat(new OrderAmount(450).discountOnSunday(SUNDAY).amount()).isZero();
         }
 
         @Test
