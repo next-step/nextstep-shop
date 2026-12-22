@@ -33,15 +33,18 @@ public class OrderService {
     private final PaymentClient paymentClient;
     private final EmailSender emailSender;
 
-    public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
+    public OrderResult order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines orderLines = findOrderLines(productIds, quantities);
-        int total = calculateAmount(orderLines, member.getGrade(), couponCode);
+        OrderAmount orderAmount = calculateAmount(orderLines, member.getGrade(), couponCode);
+        int total = orderAmount.amount();
+        int earnedPoint = member.getGrade().earnedPoint(orderAmount.earningAmount());
 
         paymentClient.pay(member.getCardNo(), total);
         orderLines.decreaseStock();
+        member.earnPoint(earnedPoint);
         emailSender.send(member.getEmail(), "주문 완료: " + total);
-        return total;
+        return new OrderResult(total, earnedPoint);
     }
 
     private OrderLines findOrderLines(List<Long> productIds, List<Integer> quantities) {
@@ -54,13 +57,12 @@ public class OrderService {
     }
 
     /** 상품 금액 → 등급 할인 → 쿠폰 → 배송비 → 일요일 할인 순서로 계산한다. 순서가 곧 동작이다. */
-    private int calculateAmount(OrderLines orderLines, Grade grade, String couponCode) {
+    private OrderAmount calculateAmount(OrderLines orderLines, Grade grade, String couponCode) {
         OrderAmount orderAmount = new OrderAmount(orderLines.totalPrice());
         orderAmount = orderAmount.discountByGrade(grade);
         orderAmount = applyCoupon(orderAmount, grade, couponCode);
         orderAmount = orderAmount.addShippingFee(grade);
-        orderAmount = orderAmount.discountOnSunday(LocalDate.now(clock));
-        return orderAmount.amount();
+        return orderAmount.discountOnSunday(LocalDate.now(clock));
     }
 
     private OrderAmount applyCoupon(OrderAmount orderAmount, Grade grade, String couponCode) {

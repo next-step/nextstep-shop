@@ -147,4 +147,34 @@ class OrderAmountTest {
             assertThat(new OrderAmount(60_000).discountOnSunday(WEEKDAY).amount()).isEqualTo(60_000);
         }
     }
+
+    @Nested
+    class 적립_대상_금액 {
+
+        @Test
+        void 배송비가_붙었으면_배송비를_뺀_금액이다() {
+            assertThat(new OrderAmount(30_000).addShippingFee(Grade.NORMAL).earningAmount()).isEqualTo(30_000);
+        }
+
+        @Test
+        void 배송비가_없으면_지금_금액이다() {
+            assertThat(new OrderAmount(50_000).addShippingFee(Grade.NORMAL).earningAmount()).isEqualTo(50_000);
+        }
+
+        @Test
+        void 배송비가_붙은_뒤_일요일_할인도_뺀다() {
+            // 30,000 + 3,000 − 1,000 = 32,000 → 32,000 − 3,000 = 29,000
+            OrderAmount orderAmount = new OrderAmount(30_000).addShippingFee(Grade.NORMAL).discountOnSunday(SUNDAY);
+
+            assertThat(orderAmount.earningAmount()).isEqualTo(29_000);
+        }
+
+        @Test
+        void 지금_금액이_배송비보다_작으면_0원이다() {
+            // 0 + 3,000 − 1,000 = 2,000 → 2,000 − 3,000 = −1,000 → 0
+            OrderAmount orderAmount = new OrderAmount(0).addShippingFee(Grade.NORMAL).discountOnSunday(SUNDAY);
+
+            assertThat(orderAmount.earningAmount()).isZero();
+        }
+    }
 }

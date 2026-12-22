@@ -45,4 +45,8 @@ public class Member {
     public void changeGrade(Grade grade) {
         this.grade = grade;
     }
+
+    public void earnPoint(int earnedPoint) {
+        this.point += earnedPoint;
+    }
 }

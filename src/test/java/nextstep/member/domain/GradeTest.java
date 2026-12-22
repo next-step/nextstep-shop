@@ -41,4 +41,20 @@ class GradeTest {
         assertThat(Grade.GOLD.isVip()).isFalse();
         assertThat(Grade.NORMAL.isVip()).isFalse();
     }
+
+    @ParameterizedTest(name = "{0}: {1} → {2}")
+    @CsvSource({
+            "NORMAL, 30000, 300",
+            "GOLD, 52000, 1040",
+            "VIP, 15000, 450"
+    })
+    void 등급에_따라_적립할_포인트를_돌려준다(Grade grade, int amount, int expected) {
+        assertThat(grade.earnedPoint(amount)).isEqualTo(expected);
+    }
+
+    @Test
+    void 적립할_포인트의_1포인트_미만은_버린다() {
+        // 10,050 × 1% = 100.5 → 100
+        assertThat(Grade.NORMAL.earnedPoint(10_050)).isEqualTo(100);
+    }
 }

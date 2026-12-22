@@ -1,6 +1,7 @@
 package nextstep.order.ui;
 
 import lombok.RequiredArgsConstructor;
+import nextstep.order.application.OrderResult;
 import nextstep.order.application.OrderService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,8 +17,8 @@ public class OrderController {
 
     @PostMapping
     public OrderResponse order(@RequestBody OrderRequest request) {
-        int total = orderService.order(
+        OrderResult result = orderService.order(
                 request.getMemberId(), request.getProductIds(), request.getQuantities(), request.getCouponCode());
-        return new OrderResponse(total);
+        return new OrderResponse(result);
     }
 }

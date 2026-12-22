@@ -35,4 +35,14 @@ class MemberTest {
 
         assertThat(member.getGrade()).isEqualTo(Grade.VIP);
     }
+
+    @Test
+    void 포인트를_적립하면_보유_포인트에_더한다() {
+        Member member = Member.join("철수");
+
+        member.earnPoint(300);
+        member.earnPoint(100);
+
+        assertThat(member.getPoint()).isEqualTo(400);
+    }
 }
