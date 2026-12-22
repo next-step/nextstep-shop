@@ -13,7 +13,7 @@ public class ProductResponse {
     private int price;
     private int stock;
 
-    public static ProductResponse from(Product product) {
-        return new ProductResponse(product.getId(), product.getName(), product.getPrice(), product.getStock());
+    public ProductResponse(Product product) {
+        this(product.getId(), product.getName(), product.getPrice(), product.getStock());
     }
 }

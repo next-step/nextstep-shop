@@ -28,7 +28,7 @@ public class MemberController {
 
     @GetMapping("/{id}")
     public MemberResponse find(@PathVariable Long id) {
-        return MemberResponse.from(memberService.find(id));
+        return new MemberResponse(memberService.find(id));
     }
 
     @PutMapping("/{id}/grade")

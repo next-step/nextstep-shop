@@ -12,7 +12,7 @@ public class MemberResponse {
     private String name;
     private String grade;
 
-    public static MemberResponse from(Member member) {
-        return new MemberResponse(member.getId(), member.getName(), member.getGrade().name());
+    public MemberResponse(Member member) {
+        this(member.getId(), member.getName(), member.getGrade().name());
     }
 }

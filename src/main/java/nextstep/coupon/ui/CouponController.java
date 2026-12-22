@@ -29,6 +29,6 @@ public class CouponController {
 
     @GetMapping("/{code}")
     public CouponResponse find(@PathVariable String code) {
-        return CouponResponse.from(couponService.find(code));
+        return new CouponResponse(couponService.find(code));
     }
 }
