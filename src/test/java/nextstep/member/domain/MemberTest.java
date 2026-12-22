@@ -55,4 +55,14 @@ class MemberTest {
 
         assertThat(member.getPoint()).isEqualTo(400);
     }
+
+    @Test
+    void 포인트를_사용하면_보유_포인트에서_뺀다() {
+        Member member = Member.join("철수");
+        member.earnPoint(3_000);
+
+        member.usePoint(1_000);
+
+        assertThat(member.getPoint()).isEqualTo(2_000);
+    }
 }

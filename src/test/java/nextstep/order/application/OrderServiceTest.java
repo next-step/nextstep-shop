@@ -703,6 +703,42 @@ class OrderServiceTest {
         }
     }
 
+    @Nested
+    class 포인트_사용 {
+
+        @Test
+        void 포인트를_쓰면_남은_금액만_카드로_결제하고_보유_포인트를_뺀_뒤_적립한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.GOLD).point(10_000).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+
+            // when
+            OrderResult result = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null, 5_000);
+
+            // then
+            // 57,000 − 5,000 = 52,000 → 52,000 × 2% = 1,040 / 10,000 − 5,000 + 1,040 = 6,040
+            assertThat(result).isEqualTo(new OrderResult(52_000, 5_000, 1_040));
+            assertThat(paymentClient.payments()).containsExactly(new Payment(member.getCardNo(), 52_000));
+            assertThat(member.getPoint()).isEqualTo(6_040);
+        }
+
+        @Test
+        void 쿠폰과_함께_쓰면_쿠폰을_먼저_적용하고_포인트는_마지막에_뺀다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).point(5_000).build());
+            Product product = productRepository.save(aProduct().price(30_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().rate(10).build());
+
+            // when
+            OrderResult result = orderService.order(
+                    member.getId(), List.of(product.getId()), List.of(1), coupon.getCode(), 5_000);
+
+            // then
+            // 30,000 × 90% = 27,000 + 배송비 3,000 − 5,000 = 25,000 → (25,000 − 3,000) × 1% = 220
+            assertThat(result).isEqualTo(new OrderResult(25_000, 5_000, 220));
+        }
+    }
+
     private static Clock fixedClock(LocalDate date) {
         ZoneId zone = ZoneId.systemDefault();
         return Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);

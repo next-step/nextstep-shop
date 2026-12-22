@@ -51,6 +51,10 @@ public class Member {
         return grade.earnedPoint(earningAmount);
     }
 
+    public void usePoint(int usedPoint) {
+        this.point -= usedPoint;
+    }
+
     public void earnPoint(int earnedPoint) {
         this.point += earnedPoint;
     }

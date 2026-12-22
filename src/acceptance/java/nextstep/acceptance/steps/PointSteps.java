@@ -35,6 +35,12 @@ public class PointSteps {
         assertThat(context.response.jsonPath().getInt("point")).as("보유 포인트").isEqualTo(포인트);
     }
 
+    @Then("사용한 포인트는 {int}이다")
+    public void 사용한_포인트(int 포인트) {
+        assertThat(context.response.statusCode()).as("주문 응답").isEqualTo(200);
+        assertThat(context.response.jsonPath().getObject("usedPoint", Integer.class)).as("사용한 포인트").isEqualTo(포인트);
+    }
+
     @Then("적립 포인트는 {int}이다")
     public void 적립_포인트(int 포인트) {
         assertThat(context.response.statusCode()).as("주문 응답").isEqualTo(200);

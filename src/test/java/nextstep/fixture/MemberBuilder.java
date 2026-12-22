@@ -15,6 +15,7 @@ public class MemberBuilder {
     private Grade grade = Grade.NORMAL;
     private String cardNo = "1234-5678-9012-3456";
     private String email = "member@nextstep.camp";
+    private int point = 0;
 
     public static MemberBuilder aMember() {
         return new MemberBuilder();
@@ -40,7 +41,14 @@ public class MemberBuilder {
         return this;
     }
 
+    public MemberBuilder point(int point) {
+        this.point = point;
+        return this;
+    }
+
     public Member build() {
-        return new Member(name, grade, cardNo, email);
+        Member member = new Member(name, grade, cardNo, email);
+        member.earnPoint(point);
+        return member;
     }
 }

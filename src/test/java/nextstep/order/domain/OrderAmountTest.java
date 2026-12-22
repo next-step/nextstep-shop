@@ -177,4 +177,29 @@ class OrderAmountTest {
             assertThat(orderAmount.earningAmount()).isZero();
         }
     }
+
+    @Nested
+    class 포인트_사용 {
+
+        @Test
+        void 사용한_포인트만큼_뺀다() {
+            assertThat(new OrderAmount(18_000).usePoint(3_000).amount()).isEqualTo(15_000);
+        }
+
+        @Test
+        void 포인트로_결제한_금액은_적립_대상이_아니다() {
+            // 30,000 + 3,000 − 5,000 = 28,000 → 28,000 − 3,000 = 25,000
+            OrderAmount orderAmount = new OrderAmount(30_000).addShippingFee(Grade.NORMAL).usePoint(5_000);
+
+            assertThat(orderAmount.earningAmount()).isEqualTo(25_000);
+        }
+
+        @Test
+        void 배송비까지_포인트로_결제하면_적립_대상_금액은_0원이다() {
+            // 10,000 + 3,000 − 12,000 = 1,000 → 1,000 − 3,000 = −2,000 → 0
+            OrderAmount orderAmount = new OrderAmount(10_000).addShippingFee(Grade.NORMAL).usePoint(12_000);
+
+            assertThat(orderAmount.earningAmount()).isZero();
+        }
+    }
 }

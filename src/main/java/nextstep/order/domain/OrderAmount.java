@@ -71,6 +71,11 @@ public class OrderAmount {
         return minus(SUNDAY_DISCOUNT);
     }
 
+    /** 1포인트를 1원으로 뺀다. 배송비는 이미 정해졌으므로 다시 판단하지 않는다. */
+    public OrderAmount usePoint(int point) {
+        return minus(point);
+    }
+
     /** 포인트 적립 대상 금액. 배송비는 적립 대상이 아니고, 0원보다 작아지지 않는다. */
     public int earningAmount() {
         return Math.max(amount - shippingFee, 0);

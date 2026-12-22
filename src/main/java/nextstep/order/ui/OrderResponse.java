@@ -9,9 +9,10 @@ import nextstep.order.application.OrderResult;
 public class OrderResponse {
 
     private int total;
+    private int usedPoint;
     private int earnedPoint;
 
     public OrderResponse(OrderResult result) {
-        this(result.total(), result.earnedPoint());
+        this(result.total(), result.usedPoint(), result.earnedPoint());
     }
 }
