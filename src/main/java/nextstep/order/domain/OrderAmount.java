@@ -2,6 +2,7 @@ package nextstep.order.domain;
 
 import nextstep.common.domain.BusinessRuleException;
 import nextstep.member.domain.Grade;
+import nextstep.member.domain.Point;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -72,12 +73,13 @@ public class OrderAmount {
         return minus(SUNDAY_DISCOUNT);
     }
 
-    /** 1포인트를 1원으로 뺀다. 배송비는 이미 정해졌으므로 다시 판단하지 않는다. */
-    public OrderAmount usePoint(int point) {
-        if (point > amount) {
+    /** 포인트를 원으로 바꿔 뺀다. 배송비는 이미 정해졌으므로 다시 판단하지 않는다. */
+    public OrderAmount usePoint(Point usedPoint) {
+        int discount = usedPoint.toWon();
+        if (discount > amount) {
             throw new BusinessRuleException("결제 금액보다 많은 포인트를 사용할 수 없습니다.");
         }
-        return minus(point);
+        return minus(discount);
     }
 
     /** 포인트 적립 대상 금액. 배송비는 적립 대상이 아니고, 0원보다 작아지지 않는다. */

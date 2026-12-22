@@ -46,7 +46,7 @@ class MemberTest {
         Member member = aMember().grade(Grade.GOLD).build();
 
         // 57,000 × 2% = 1,140
-        assertThat(member.earnedPointOf(57_000)).isEqualTo(1_140);
+        assertThat(member.earnedPointOf(57_000)).isEqualTo(new Point(1_140));
         assertThat(member.getPoint()).isZero();
     }
 
@@ -54,8 +54,8 @@ class MemberTest {
     void 포인트를_적립하면_보유_포인트에_더한다() {
         Member member = Member.join("철수");
 
-        member.earnPoint(300);
-        member.earnPoint(100);
+        member.earnPoint(new Point(300));
+        member.earnPoint(new Point(100));
 
         assertThat(member.getPoint()).isEqualTo(400);
     }
@@ -63,9 +63,9 @@ class MemberTest {
     @Test
     void 포인트를_사용하면_보유_포인트에서_뺀다() {
         Member member = Member.join("철수");
-        member.earnPoint(3_000);
+        member.earnPoint(new Point(3_000));
 
-        member.usePoint(1_000);
+        member.usePoint(new Point(1_000));
 
         assertThat(member.getPoint()).isEqualTo(2_000);
     }
@@ -74,7 +74,7 @@ class MemberTest {
     void 보유_포인트를_모두_사용할_수_있다() {
         Member member = aMember().point(2_000).build();
 
-        member.usePoint(2_000);
+        member.usePoint(new Point(2_000));
 
         assertThat(member.getPoint()).isZero();
     }
@@ -88,7 +88,7 @@ class MemberTest {
     void 사용_조건을_어기면_거절하고_보유_포인트는_그대로다(int usePoint, String message) {
         Member member = aMember().point(2_000).build();
 
-        assertThatThrownBy(() -> member.usePoint(usePoint))
+        assertThatThrownBy(() -> member.usePoint(new Point(usePoint)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage(message);
         assertThat(member.getPoint()).isEqualTo(2_000);

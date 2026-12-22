@@ -2,6 +2,7 @@ package nextstep.fixture;
 
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
+import nextstep.member.domain.Point;
 
 /**
  * 테스트용 회원 빌더. 검증에 필요한 값만 지정하고 나머지는 기본값을 쓴다.
@@ -48,7 +49,7 @@ public class MemberBuilder {
 
     public Member build() {
         Member member = new Member(name, grade, cardNo, email);
-        member.earnPoint(point);
+        member.earnPoint(new Point(point));
         return member;
     }
 }

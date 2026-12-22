@@ -5,6 +5,7 @@ import nextstep.coupon.domain.Coupon;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
+import nextstep.member.domain.Point;
 import nextstep.member.infra.MemberRepository;
 import nextstep.order.domain.OrderAmount;
 import nextstep.order.domain.OrderLine;
@@ -43,16 +44,17 @@ public class OrderService {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines orderLines = findOrderLines(productIds, quantities);
         orderLines.validateStock();
-        OrderAmount orderAmount = calculateAmount(orderLines, member.getGrade(), couponCode, usePoint);
+        Point usedPoint = new Point(usePoint);
+        OrderAmount orderAmount = calculateAmount(orderLines, member.getGrade(), couponCode, usedPoint);
         int total = orderAmount.amount();
-        int earnedPoint = member.earnedPointOf(orderAmount.earningAmount());
+        Point earnedPoint = member.earnedPointOf(orderAmount.earningAmount());
 
-        member.usePoint(usePoint); // 결제는 되돌릴 수 없어서 포인트를 먼저 뺀다
+        member.usePoint(usedPoint); // 결제는 되돌릴 수 없어서 포인트를 먼저 뺀다
         paymentClient.pay(member.getCardNo(), total);
         orderLines.decreaseStock();
         member.earnPoint(earnedPoint);
         emailSender.send(member.getEmail(), "주문 완료: " + total);
-        return new OrderResult(total, usePoint, earnedPoint);
+        return new OrderResult(total, usedPoint.value(), earnedPoint.value());
     }
 
     private OrderLines findOrderLines(List<Long> productIds, List<Integer> quantities) {
@@ -65,13 +67,13 @@ public class OrderService {
     }
 
     /** 상품 금액 → 등급 할인 → 쿠폰 → 배송비 → 일요일 할인 → 포인트 사용 순서로 계산한다. 순서가 곧 동작이다. */
-    private OrderAmount calculateAmount(OrderLines orderLines, Grade grade, String couponCode, int usePoint) {
+    private OrderAmount calculateAmount(OrderLines orderLines, Grade grade, String couponCode, Point usedPoint) {
         OrderAmount orderAmount = new OrderAmount(orderLines.totalPrice());
         orderAmount = orderAmount.discountByGrade(grade);
         orderAmount = applyCoupon(orderAmount, grade, couponCode);
         orderAmount = orderAmount.addShippingFee(grade);
         orderAmount = orderAmount.discountOnSunday(LocalDate.now(clock));
-        return orderAmount.usePoint(usePoint);
+        return orderAmount.usePoint(usedPoint);
     }
 
     private OrderAmount applyCoupon(OrderAmount orderAmount, Grade grade, String couponCode) {

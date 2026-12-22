@@ -2,6 +2,7 @@ package nextstep.order.domain;
 
 import nextstep.common.domain.BusinessRuleException;
 import nextstep.member.domain.Grade;
+import nextstep.member.domain.Point;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -185,17 +186,17 @@ class OrderAmountTest {
 
         @Test
         void 사용한_포인트만큼_뺀다() {
-            assertThat(new OrderAmount(18_000).usePoint(3_000).amount()).isEqualTo(15_000);
+            assertThat(new OrderAmount(18_000).usePoint(new Point(3_000)).amount()).isEqualTo(15_000);
         }
 
         @Test
         void 지금_금액과_같은_포인트를_쓰면_0원이_된다() {
-            assertThat(new OrderAmount(18_000).usePoint(18_000).amount()).isZero();
+            assertThat(new OrderAmount(18_000).usePoint(new Point(18_000)).amount()).isZero();
         }
 
         @Test
         void 지금_금액보다_많은_포인트는_쓸_수_없다() {
-            assertThatThrownBy(() -> new OrderAmount(18_000).usePoint(18_100))
+            assertThatThrownBy(() -> new OrderAmount(18_000).usePoint(new Point(18_100)))
                     .isInstanceOf(BusinessRuleException.class)
                     .hasMessage("결제 금액보다 많은 포인트를 사용할 수 없습니다.");
         }
@@ -203,7 +204,7 @@ class OrderAmountTest {
         @Test
         void 포인트로_결제한_금액은_적립_대상이_아니다() {
             // 30,000 + 3,000 − 5,000 = 28,000 → 28,000 − 3,000 = 25,000
-            OrderAmount orderAmount = new OrderAmount(30_000).addShippingFee(Grade.NORMAL).usePoint(5_000);
+            OrderAmount orderAmount = new OrderAmount(30_000).addShippingFee(Grade.NORMAL).usePoint(new Point(5_000));
 
             assertThat(orderAmount.earningAmount()).isEqualTo(25_000);
         }
@@ -211,7 +212,7 @@ class OrderAmountTest {
         @Test
         void 배송비까지_포인트로_결제하면_적립_대상_금액은_0원이다() {
             // 10,000 + 3,000 − 12,000 = 1,000 → 1,000 − 3,000 = −2,000 → 0
-            OrderAmount orderAmount = new OrderAmount(10_000).addShippingFee(Grade.NORMAL).usePoint(12_000);
+            OrderAmount orderAmount = new OrderAmount(10_000).addShippingFee(Grade.NORMAL).usePoint(new Point(12_000));
 
             assertThat(orderAmount.earningAmount()).isZero();
         }

@@ -24,8 +24,8 @@ public enum Grade {
     }
 
     /** 적립 대상 금액으로 받는 포인트. 1포인트 미만은 버린다. */
-    public int earnedPoint(int earningAmount) {
-        return earningAmount * earningRate / PERCENT;
+    public Point earnedPoint(int earningAmount) {
+        return new Point(earningAmount * earningRate / PERCENT);
     }
 
     public boolean isShippingFree() {
