@@ -30,4 +30,10 @@ public final class MemberApi {
                 .when().put(위치 + "/grade")
                 .then().extract();
     }
+
+    public static ExtractableResponse<Response> 보유_포인트를_조회한다(Long 회원_id) {
+        return given()
+                .when().get("/members/{id}/points", 회원_id)
+                .then().extract();
+    }
 }

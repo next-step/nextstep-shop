@@ -29,6 +29,8 @@ public class Member {
 
     private String email;
 
+    private int point;
+
     public Member(String name, Grade grade, String cardNo, String email) {
         this.name = name;
         this.grade = grade;

@@ -31,4 +31,10 @@
                 splitStatements="false"
                 relativeToChangelogFile="true"/>
     </changeSet>
+    <changeSet author="leesg619" id="sql/2026_12_23_add_member_point.sql">
+        <sqlFile
+                path="sql/2026_12_23_add_member_point.sql"
+                splitStatements="false"
+                relativeToChangelogFile="true"/>
+    </changeSet>
 </databaseChangeLog>
