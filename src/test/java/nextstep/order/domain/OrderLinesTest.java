@@ -28,12 +28,12 @@ class OrderLinesTest {
     }
 
     @Test
-    void 한_줄이라도_재고가_부족하면_합계를_구할_때_재고_부족_예외가_발생한다() {
+    void 한_줄이라도_재고가_부족하면_재고_부족_예외가_발생한다() {
         OrderLines orderLines = new OrderLines(List.of(
                 new OrderLine(new Product("코트", 20_000, 10), 2),
                 new OrderLine(new Product("모자", 5_000, 1), 3)));
 
-        assertThatThrownBy(orderLines::totalPrice)
+        assertThatThrownBy(orderLines::validateStock)
                 .isExactlyInstanceOf(RuntimeException.class)
                 .hasMessage("재고 부족");
     }
@@ -55,7 +55,7 @@ class OrderLinesTest {
         Product coat = new Product("코트", 20_000, 10);
         OrderLines orderLines = new OrderLines(List.of(new OrderLine(coat, 6), new OrderLine(coat, 6)));
 
-        orderLines.totalPrice();
+        orderLines.validateStock();
         orderLines.decreaseStock();
 
         // 줄마다 10 ≥ 6이라 통과 → 10 − 6 − 6 = −2

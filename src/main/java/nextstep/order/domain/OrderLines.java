@@ -11,11 +11,17 @@ public class OrderLines {
         this.orderLines = List.copyOf(orderLines);
     }
 
-    /** 줄마다 재고를 확인하면서 할인 전 상품 금액을 더한다. */
+    /** 줄마다 재고를 따로 확인한다. 한 줄이라도 부족하면 예외가 발생한다. */
+    public void validateStock() {
+        for (OrderLine orderLine : orderLines) {
+            orderLine.validateStock();
+        }
+    }
+
+    /** 할인 전 상품 금액의 합계. */
     public int totalPrice() {
         int total = 0;
         for (OrderLine orderLine : orderLines) {
-            orderLine.validateStock();
             total += orderLine.price();
         }
         return total;

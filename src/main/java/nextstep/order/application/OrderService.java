@@ -42,6 +42,7 @@ public class OrderService {
             Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode, int usePoint) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines orderLines = findOrderLines(productIds, quantities);
+        orderLines.validateStock();
         OrderAmount orderAmount = calculateAmount(orderLines, member.getGrade(), couponCode, usePoint);
         int total = orderAmount.amount();
         int earnedPoint = member.earnedPointOf(orderAmount.earningAmount());
