@@ -2,6 +2,7 @@ package nextstep.member.domain;
 
 import org.junit.jupiter.api.Test;
 
+import static nextstep.fixture.MemberBuilder.aMember;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MemberTest {
@@ -34,6 +35,15 @@ class MemberTest {
         member.changeGrade(Grade.VIP);
 
         assertThat(member.getGrade()).isEqualTo(Grade.VIP);
+    }
+
+    @Test
+    void 적립할_포인트는_등급별_적립률로_계산하고_보유_포인트는_바꾸지_않는다() {
+        Member member = aMember().grade(Grade.GOLD).build();
+
+        // 57,000 × 2% = 1,140
+        assertThat(member.earnedPointOf(57_000)).isEqualTo(1_140);
+        assertThat(member.getPoint()).isZero();
     }
 
     @Test

@@ -38,7 +38,7 @@ public class OrderService {
         OrderLines orderLines = findOrderLines(productIds, quantities);
         OrderAmount orderAmount = calculateAmount(orderLines, member.getGrade(), couponCode);
         int total = orderAmount.amount();
-        int earnedPoint = member.getGrade().earnedPoint(orderAmount.earningAmount());
+        int earnedPoint = member.earnedPointOf(orderAmount.earningAmount());
 
         paymentClient.pay(member.getCardNo(), total);
         orderLines.decreaseStock();

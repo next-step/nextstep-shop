@@ -46,6 +46,11 @@ public class Member {
         this.grade = grade;
     }
 
+    /** 적립 대상 금액으로 받을 포인트를 계산만 한다. 적립은 earnPoint로 한다. */
+    public int earnedPointOf(int earningAmount) {
+        return grade.earnedPoint(earningAmount);
+    }
+
     public void earnPoint(int earnedPoint) {
         this.point += earnedPoint;
     }
