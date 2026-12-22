@@ -14,6 +14,8 @@ import nextstep.member.domain.Member;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -736,6 +738,34 @@ class OrderServiceTest {
             // then
             // 30,000 × 90% = 27,000 + 배송비 3,000 − 5,000 = 25,000 → (25,000 − 3,000) × 1% = 220
             assertThat(result).isEqualTo(new OrderResult(25_000, 5_000, 220));
+        }
+    }
+
+    @Nested
+    class 포인트_사용_조건을_어긴_주문 {
+
+        @ParameterizedTest(name = "보유 {0}, 사용 {1}")
+        @CsvSource({
+                "2000, 3000",   // 보유 포인트보다 많음
+                "2000, 150",    // 100포인트 단위가 아님
+                "50000, 33100", // 결제 금액 33,000보다 많음
+                "2000, -100"    // 음수
+        })
+        void 결제_메일_재고_차감_포인트_변경이_없다(int point, int usePoint) {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).point(point).build());
+            Product product = productRepository.save(aProduct().price(30_000).stock(10).build());
+
+            // when
+            assertThatThrownBy(() -> orderService.order(
+                    member.getId(), List.of(product.getId()), List.of(1), null, usePoint))
+                    .isInstanceOf(BusinessRuleException.class);
+
+            // then
+            assertThat(paymentClient.payments()).isEmpty();
+            assertThat(emailSender.emails()).isEmpty();
+            assertThat(product.getStock()).isEqualTo(10);
+            assertThat(member.getPoint()).isEqualTo(point);
         }
     }
 

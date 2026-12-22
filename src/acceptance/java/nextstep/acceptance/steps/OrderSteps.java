@@ -36,4 +36,10 @@ public class OrderSteps {
         assertThat(context.response.statusCode()).as("주문 응답").isEqualTo(200);
         assertThat(context.response.jsonPath().getInt("total")).as("결제 금액").isEqualTo(결제_금액);
     }
+
+    @Then("주문은 {string} 사유로 실패한다")
+    public void 주문_실패(String 거절_사유) {
+        assertThat(context.response.statusCode()).as("주문 응답").isEqualTo(400);
+        assertThat(context.response.jsonPath().getString("message")).as("거절 사유").isEqualTo(거절_사유);
+    }
 }
