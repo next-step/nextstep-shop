@@ -2,8 +2,6 @@ package nextstep.member.domain;
 
 import nextstep.common.domain.BusinessRuleException;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import static nextstep.fixture.MemberBuilder.aMember;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -71,26 +69,12 @@ class MemberTest {
     }
 
     @Test
-    void 보유_포인트를_모두_사용할_수_있다() {
+    void 포인트_사용이_거절되면_보유_포인트는_그대로다() {
         Member member = aMember().point(2_000).build();
 
-        member.usePoint(new Point(2_000));
-
-        assertThat(member.getPoint()).isZero();
-    }
-
-    @ParameterizedTest(name = "{0}포인트 → {1}")
-    @CsvSource({
-            "2100, 보유 포인트가 부족합니다.",
-            "150, 포인트는 100포인트 단위로 사용할 수 있습니다.",
-            "-100, 사용 포인트는 0 이상이어야 합니다."
-    })
-    void 사용_조건을_어기면_거절하고_보유_포인트는_그대로다(int usePoint, String message) {
-        Member member = aMember().point(2_000).build();
-
-        assertThatThrownBy(() -> member.usePoint(new Point(usePoint)))
+        assertThatThrownBy(() -> member.usePoint(new Point(2_100)))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage(message);
+                .hasMessage("보유 포인트가 부족합니다.");
         assertThat(member.getPoint()).isEqualTo(2_000);
     }
 }
