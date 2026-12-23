@@ -13,4 +13,5 @@ public class OrderRequest {
     private List<Long> productIds;
     private List<Integer> quantities;
     private String couponCode;
+    private int usePoint; // 보내지 않으면 0
 }

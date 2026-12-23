@@ -14,6 +14,8 @@ import nextstep.member.domain.Member;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -50,7 +52,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().name("코트").price(60_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 60,000 그대로. 50,000원 이상이라 배송비 없음
@@ -64,7 +66,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().name("코트").price(60_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 60,000 × 0.95 = 57,000. 50,000원 이상이라 배송비 없음
@@ -79,7 +81,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().name("코트").price(60_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 60,000 × 0.9 = 54,000. VIP는 배송비 없음
@@ -94,7 +96,7 @@ class OrderServiceTest {
             Product coat = productRepository.save(aProduct().name("코트").price(40_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 1), null).total();
 
             // then
             // (20,000 × 2 + 40,000 × 1) × 0.95 = 80,000 × 0.95 = 76,000. 50,000원 이상이라 배송비 없음
@@ -108,7 +110,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().name("코트").price(60_001).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 60,001 × 0.95 = 57,000.95 → 57,000 (int 변환으로 버림). 50,000원 이상이라 배송비 없음
@@ -122,7 +124,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().name("코트").price(60_001).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 60,001 × 0.9 = 54,000.9 → 54,000 (int 변환으로 버림). VIP는 배송비 없음
@@ -141,7 +143,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().fixedAmount(3_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 60,000 − 3,000 = 57,000. 50,000원 이상이라 배송비 없음
@@ -156,7 +158,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().fixedAmount(3_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 60,000 × 0.95 = 57,000 → 57,000 − 3,000 = 54,000. 50,000원 이상이라 배송비 없음
@@ -171,7 +173,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().rate(10).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 60,000 − 60,000 × 10 / 100 = 54,000. 50,000원 이상이라 배송비 없음
@@ -186,7 +188,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().rate(10).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 60,000 × 0.95 = 57,000 → 57,000 − 5,700 = 51,300. 50,000원 이상이라 배송비 없음
@@ -201,7 +203,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().rate(10).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 60,005 × 10 / 100 = 6,000.5 → 6,000 (정수 나눗셈) → 60,005 − 6,000 = 54,005
@@ -216,7 +218,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 20,000. 50,000원 미만이지만 무료 배송이라 배송비 없음
@@ -231,7 +233,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 할인 전 10,000 ≥ 10,000이라 쿠폰 적용 → 10,000 × 0.95 = 9,500, 배송비 없음
@@ -246,7 +248,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().freeShipping().build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 할인 전 9,000 < 10,000이라 쿠폰 미적용 → 9,000 + 3,000 = 12,000
@@ -261,7 +263,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().unknownType(99).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 종류 99는 어느 분기에도 안 걸림 (3단계에서 4가 한도 정률 쿠폰이 되어 99로 바꿈) → 60,000 그대로. 50,000원 이상이라 배송비 없음
@@ -315,7 +317,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().fixedAmount(50_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 3단계 버그 수정: 9,000만 할인 → 0 < 50,000 → 0 + 3,000 = 3,000 (이전 동작: −38,000)
@@ -333,7 +335,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(20_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 20,000 < 50,000 → 20,000 + 3,000 = 23,000
@@ -347,7 +349,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(49_999).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 49,999 < 50,000 → 49,999 + 3,000 = 52,999
@@ -361,7 +363,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(50_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 50,000은 50,000 미만이 아님 → 배송비 없음
@@ -375,7 +377,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(52_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 52,000 × 0.95 = 49,400 < 50,000 → 49,400 + 3,000 = 52,400
@@ -390,7 +392,7 @@ class OrderServiceTest {
             Coupon coupon = couponRepository.save(aCoupon().fixedAmount(3_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode());
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), coupon.getCode()).total();
 
             // then
             // 50,000 − 3,000 = 47,000 < 50,000 → 47,000 + 3,000 = 50,000 (쿠폰을 써도 결제 금액이 같다)
@@ -404,7 +406,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(20_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 20,000 × 0.9 = 18,000. VIP는 배송비 없음
@@ -417,7 +419,7 @@ class OrderServiceTest {
             Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(), List.of(), null);
+            int orderMoney = orderService.order(member.getId(), List.of(), List.of(), null).total();
 
             // then
             // 상품 금액 0 < 50,000 → 0 + 3,000 = 3,000
@@ -438,7 +440,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(60_000).build());
 
             // when
-            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 60,000. 50,000원 이상이라 배송비 없음 → 일요일 60,000 − 1,000 = 59,000
@@ -452,7 +454,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(20_000).build());
 
             // when
-            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 20,000 + 3,000 = 23,000 → 일요일 23,000 − 1,000 = 22,000
@@ -466,7 +468,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(50_500).build());
 
             // when
-            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 50,500 ≥ 50,000이라 배송비 없음 → 일요일 50,500 − 1,000 = 49,500 (50,000 미만이 돼도 배송비가 붙지 않는다)
@@ -480,7 +482,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(20_000).build());
 
             // when
-            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = sundayOrderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 20,000 × 0.9 = 18,000. VIP는 배송비 없음 → 일요일 18,000 − 1,000 = 17,000
@@ -498,7 +500,7 @@ class OrderServiceTest {
             Product shirt = productRepository.save(aProduct().name("셔츠").price(20_000).stock(10).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(shirt.getId(), shirt.getId()), List.of(6, 6), null);
+            int orderMoney = orderService.order(member.getId(), List.of(shirt.getId(), shirt.getId()), List.of(6, 6), null).total();
 
             // then
             // 줄마다 재고 10 ≥ 6을 따로 확인해서 통과 → 20,000 × 6 + 20,000 × 6 = 240,000. 50,000원 이상이라 배송비 없음
@@ -534,7 +536,7 @@ class OrderServiceTest {
             Product shirt = productRepository.save(aProduct().name("셔츠").price(20_000).stock(3).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(shirt.getId()), List.of(3), null);
+            int orderMoney = orderService.order(member.getId(), List.of(shirt.getId()), List.of(3), null).total();
 
             // then
             // 재고 3 < 주문 3이 아니라 통과 → 20,000 × 3 = 60,000. 50,000원 이상이라 배송비 없음
@@ -583,7 +585,7 @@ class OrderServiceTest {
             Product product = productRepository.save(aProduct().price(20_000).build());
 
             // when
-            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total();
 
             // then
             // 20,000 + 3,000 = 23,000을 반환하고, 같은 금액으로 결제한다
@@ -667,6 +669,103 @@ class OrderServiceTest {
             assertThat(paymentClient.payments()).isEmpty();
             assertThat(emailSender.emails()).isEmpty();
             assertThat(product.getStock()).isEqualTo(10);
+        }
+    }
+
+    @Nested
+    class 포인트_적립 {
+
+        @Test
+        void 주문이_성공하면_적립_포인트를_돌려주고_회원의_보유_포인트에_더한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.GOLD).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+
+            // when
+            OrderResult result = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+
+            // then
+            // 60,000 × 0.95 = 57,000 (배송비 없음) → 57,000 × 2% = 1,140
+            assertThat(result.earnedPoint()).isEqualTo(1_140);
+            assertThat(member.getPoint()).isEqualTo(1_140);
+        }
+
+        @Test
+        void 주문이_실패하면_적립하지_않는다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).build());
+            Product product = productRepository.save(aProduct().price(20_000).stock(3).build());
+
+            // when
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(4), null))
+                    .hasMessage("재고 부족");
+
+            // then
+            assertThat(member.getPoint()).isZero();
+        }
+    }
+
+    @Nested
+    class 포인트_사용 {
+
+        @Test
+        void 포인트를_쓰면_남은_금액만_카드로_결제하고_보유_포인트를_뺀_뒤_적립한다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.GOLD).point(10_000).build());
+            Product product = productRepository.save(aProduct().price(60_000).build());
+
+            // when
+            OrderResult result = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null, 5_000);
+
+            // then
+            // 57,000 − 5,000 = 52,000 → 52,000 × 2% = 1,040 / 10,000 − 5,000 + 1,040 = 6,040
+            assertThat(result).isEqualTo(new OrderResult(52_000, 5_000, 1_040));
+            assertThat(paymentClient.payments()).containsExactly(new Payment(member.getCardNo(), 52_000));
+            assertThat(member.getPoint()).isEqualTo(6_040);
+        }
+
+        @Test
+        void 쿠폰과_함께_쓰면_쿠폰을_먼저_적용하고_포인트는_마지막에_뺀다() {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).point(5_000).build());
+            Product product = productRepository.save(aProduct().price(30_000).build());
+            Coupon coupon = couponRepository.save(aCoupon().rate(10).build());
+
+            // when
+            OrderResult result = orderService.order(
+                    member.getId(), List.of(product.getId()), List.of(1), coupon.getCode(), 5_000);
+
+            // then
+            // 30,000 × 90% = 27,000 + 배송비 3,000 − 5,000 = 25,000 → (25,000 − 3,000) × 1% = 220
+            assertThat(result).isEqualTo(new OrderResult(25_000, 5_000, 220));
+        }
+    }
+
+    @Nested
+    class 포인트_사용_조건을_어긴_주문 {
+
+        @ParameterizedTest(name = "보유 {0}, 사용 {1}")
+        @CsvSource({
+                "2000, 3000",   // 보유 포인트보다 많음
+                "2000, 150",    // 100포인트 단위가 아님
+                "50000, 33100", // 결제 금액 33,000보다 많음
+                "2000, -100"    // 음수
+        })
+        void 결제_메일_재고_차감_포인트_변경이_없다(int point, int usePoint) {
+            // given
+            Member member = memberRepository.save(aMember().grade(Grade.NORMAL).point(point).build());
+            Product product = productRepository.save(aProduct().price(30_000).stock(10).build());
+
+            // when
+            assertThatThrownBy(() -> orderService.order(
+                    member.getId(), List.of(product.getId()), List.of(1), null, usePoint))
+                    .isInstanceOf(BusinessRuleException.class);
+
+            // then
+            assertThat(paymentClient.payments()).isEmpty();
+            assertThat(emailSender.emails()).isEmpty();
+            assertThat(product.getStock()).isEqualTo(10);
+            assertThat(member.getPoint()).isEqualTo(point);
         }
     }
 

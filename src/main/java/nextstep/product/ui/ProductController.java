@@ -29,7 +29,7 @@ public class ProductController {
     @GetMapping
     public List<ProductResponse> findAll() {
         return productService.findAll().stream()
-                .map(ProductResponse::from)
+                .map(ProductResponse::new)
                 .collect(Collectors.toList());
     }
 }

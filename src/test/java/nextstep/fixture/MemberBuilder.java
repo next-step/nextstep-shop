@@ -2,6 +2,7 @@ package nextstep.fixture;
 
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
+import nextstep.member.domain.Point;
 
 /**
  * 테스트용 회원 빌더. 검증에 필요한 값만 지정하고 나머지는 기본값을 쓴다.
@@ -15,6 +16,7 @@ public class MemberBuilder {
     private Grade grade = Grade.NORMAL;
     private String cardNo = "1234-5678-9012-3456";
     private String email = "member@nextstep.camp";
+    private int point = 0;
 
     public static MemberBuilder aMember() {
         return new MemberBuilder();
@@ -40,7 +42,14 @@ public class MemberBuilder {
         return this;
     }
 
+    public MemberBuilder point(int point) {
+        this.point = point;
+        return this;
+    }
+
     public Member build() {
-        return new Member(name, grade, cardNo, email);
+        Member member = new Member(name, grade, cardNo, email);
+        member.earnPoint(new Point(point));
+        return member;
     }
 }
