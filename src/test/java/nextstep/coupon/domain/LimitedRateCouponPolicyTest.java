@@ -1,4 +1,4 @@
-package nextstep.order.domain;
+package nextstep.coupon.domain;
 
 import nextstep.coupon.domain.Coupon;
 import nextstep.member.domain.Grade;

@@ -1,4 +1,4 @@
-package nextstep.order.domain;
+package nextstep.coupon.domain;
 
 /**
  * 쿠폰이 정한 할인 결과. 불변 값 객체다.

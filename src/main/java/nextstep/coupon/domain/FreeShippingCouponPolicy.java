@@ -1,4 +1,4 @@
-package nextstep.order.domain;
+package nextstep.coupon.domain;
 
 import nextstep.common.domain.BusinessRuleException;
 import nextstep.member.domain.Grade;

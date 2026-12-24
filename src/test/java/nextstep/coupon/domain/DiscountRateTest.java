@@ -1,4 +1,4 @@
-package nextstep.order.domain;
+package nextstep.coupon.domain;
 
 import org.junit.jupiter.api.Test;
 

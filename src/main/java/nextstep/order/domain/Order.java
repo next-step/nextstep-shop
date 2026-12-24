@@ -1,5 +1,6 @@
 package nextstep.order.domain;
 
+import nextstep.coupon.domain.CouponPolicy;
 import nextstep.member.domain.Grade;
 
 import java.time.LocalDate;

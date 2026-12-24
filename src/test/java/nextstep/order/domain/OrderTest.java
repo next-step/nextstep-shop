@@ -1,5 +1,8 @@
 package nextstep.order.domain;
 
+import nextstep.coupon.domain.FixedRateCouponPolicy;
+import nextstep.coupon.domain.FreeShippingCouponPolicy;
+import nextstep.coupon.domain.NoEffectCouponPolicy;
 import nextstep.member.domain.Grade;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package nextstep.order.domain;
+package nextstep.coupon.domain;
 
 /** 할인율(%). 불변 값 객체다. */
 public record DiscountRate(int percent) {

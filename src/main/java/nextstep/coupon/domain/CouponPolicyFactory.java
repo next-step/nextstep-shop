@@ -1,6 +1,5 @@
-package nextstep.order.domain;
+package nextstep.coupon.domain;
 
-import nextstep.coupon.domain.Coupon;
 
 import java.util.Map;
 import java.util.function.Function;
