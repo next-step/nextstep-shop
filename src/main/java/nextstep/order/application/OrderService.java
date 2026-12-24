@@ -8,9 +8,9 @@ import nextstep.coupon.domain.CouponPolicy;
 import nextstep.coupon.domain.CouponPolicyFactory;
 import nextstep.coupon.domain.NoEffectCouponPolicy;
 import nextstep.order.domain.Order;
-import nextstep.order.domain.OrderLine;
-import nextstep.order.domain.OrderLines;
 import nextstep.product.domain.Product;
+import nextstep.product.domain.ProductQuantities;
+import nextstep.product.domain.ProductQuantity;
 import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,26 +35,26 @@ public class OrderService {
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
-        OrderLines orderLines = loadOrderLines(productIds, quantities);
-        orderLines.checkStocks();
+        ProductQuantities products = loadProducts(productIds, quantities);
+        products.checkStocks();
         CouponPolicy couponPolicy = resolveCouponPolicy(couponCode);
 
-        Order order = new Order(member.getGrade(), orderLines, couponPolicy);
+        Order order = new Order(member.getGrade(), products.totalPrice(), couponPolicy);
         int total = order.calculateTotal(LocalDate.now(clock));
 
         paymentGateway.pay(member.getCardNo(), total);
-        order.complete();
+        products.decreaseStocks();
         notificationGateway.send(member.getEmail(), "주문 완료: " + total);
         return total;
     }
 
-    private OrderLines loadOrderLines(List<Long> productIds, List<Integer> quantities) {
-        List<OrderLine> lines = new ArrayList<>(productIds.size());
+    private ProductQuantities loadProducts(List<Long> productIds, List<Integer> quantities) {
+        List<ProductQuantity> lines = new ArrayList<>(productIds.size());
         for (int i = 0; i < productIds.size(); i++) {
             Product product = productRepository.findById(productIds.get(i));
-            lines.add(new OrderLine(product, quantities.get(i)));
+            lines.add(new ProductQuantity(product, quantities.get(i)));
         }
-        return new OrderLines(lines);
+        return new ProductQuantities(lines);
     }
 
     private CouponPolicy resolveCouponPolicy(String couponCode) {

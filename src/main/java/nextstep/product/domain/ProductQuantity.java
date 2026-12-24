@@ -1,9 +1,7 @@
-package nextstep.order.domain;
+package nextstep.product.domain;
 
-import nextstep.product.domain.Product;
-
-/** 주문 항목 한 줄(상품과 수량). */
-public record OrderLine(Product product, int quantity) {
+/** 상품과 수량 한 쌍. */
+public record ProductQuantity(Product product, int quantity) {
 
     public void checkStock() {
         product.checkStock(quantity);
