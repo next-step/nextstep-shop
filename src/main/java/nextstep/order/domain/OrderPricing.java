@@ -7,8 +7,14 @@ package nextstep.order.domain;
  */
 public record OrderPricing(int originalTotal, int total, boolean freeShipping) {
 
-    /** 현재 금액을 넘는 할인은 현재 금액까지만 적용한다. 결제 금액은 0원 미만이 되지 않는다. */
+    /**
+     * 현재 금액을 넘는 할인은 현재 금액까지만 적용한다. 결제 금액은 0원 미만이 되지 않는다.
+     * 음수 할인은 결제 금액을 늘리므로 거부한다.
+     */
     public OrderPricing discount(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("할인 금액은 0원 이상이어야 합니다: " + amount);
+        }
         return new OrderPricing(originalTotal, total - Math.min(amount, total), freeShipping);
     }
 

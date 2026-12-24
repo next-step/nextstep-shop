@@ -2,6 +2,7 @@ package nextstep.acceptance.steps;
 
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import nextstep.acceptance.support.CouponApi;
@@ -9,6 +10,24 @@ import nextstep.acceptance.support.CouponApi;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CouponSteps {
+
+    private ExtractableResponse<Response> 등록_응답;
+
+    @When("할인율이 {int}%이고 할인 한도가 없는 정률 쿠폰 {string}(을)(를) 등록한다")
+    public void 할인_한도_없이_한도_정률_쿠폰을_등록한다(int 할인율, String 코드) {
+        등록_응답 = CouponApi.할인_한도_없이_한도_정률_쿠폰을_등록한다(코드, 할인율);
+    }
+
+    @When("할인율이 {int}%이고 할인 한도가 {int}원인 정률 쿠폰 {string}(을)(를) 등록한다")
+    public void 한도_정률_쿠폰을_등록한다(int 할인율, int 할인_한도, String 코드) {
+        등록_응답 = CouponApi.한도_정률_쿠폰을_등록한다(코드, 할인율, 할인_한도);
+    }
+
+    @Then("쿠폰 등록은 {string} 사유로 거절된다")
+    public void 쿠폰_등록_거절(String 사유) {
+        assertThat(등록_응답.statusCode()).as("쿠폰 등록 응답").isEqualTo(400);
+        assertThat(등록_응답.jsonPath().getString("message")).as("거절 사유").isEqualTo(사유);
+    }
 
     @Given("할인 금액이 {int}원인 정액 쿠폰 {string}(이)(가) 있다")
     public void 정액_쿠폰이_있다(int 할인_금액, String 코드) {

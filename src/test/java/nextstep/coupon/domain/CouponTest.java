@@ -1,0 +1,54 @@
+package nextstep.coupon.domain;
+
+import nextstep.common.domain.BusinessRuleException;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** 쿠폰 등록 규칙 */
+class CouponTest {
+
+    @Test
+    void 할인_금액이_음수이면_만들_수_없다() {
+        assertThatThrownBy(() -> new Coupon("MINUS", 1, -1, 0))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("쿠폰 할인 금액은 0원 이상이어야 합니다.");
+    }
+
+    @Test
+    void 할인율이_음수이면_만들_수_없다() {
+        assertThatThrownBy(() -> new Coupon("MINUS", 2, 0, -10))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("쿠폰 할인율은 0% 이상이어야 합니다.");
+    }
+
+    @Test
+    void 할인_한도가_음수이면_만들_수_없다() {
+        assertThatThrownBy(() -> new Coupon("MINUS", 4, 0, 10, -5_000))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("쿠폰 할인 한도는 0원 이상이어야 합니다.");
+    }
+
+    @Test
+    void 한도_정률_쿠폰은_할인_한도가_0원이면_만들_수_없다() {
+        assertThatThrownBy(() -> new Coupon("NO-MAX", 4, 0, 10, 0))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("할인 한도가 있는 정률 쿠폰은 할인 한도가 1원 이상이어야 합니다.");
+    }
+
+    @Test
+    void 한도_정률_쿠폰은_할인_한도가_1원_이상이면_만들_수_있다() {
+        assertThatCode(() -> new Coupon("MAX1", 4, 0, 10, 1)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void 한도_정률이_아닌_쿠폰은_할인_한도가_0원이어도_만들_수_있다() {
+        assertThatCode(() -> new Coupon("RATE", 2, 0, 10)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void 할인율이_100퍼센트를_넘어도_만들_수_있다() {
+        assertThatCode(() -> new Coupon("RATE150", 2, 0, 150)).doesNotThrowAnyException();
+    }
+}

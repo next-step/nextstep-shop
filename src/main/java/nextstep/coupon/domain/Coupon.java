@@ -3,6 +3,7 @@ package nextstep.coupon.domain;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import nextstep.common.domain.BusinessRuleException;
 
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
@@ -13,6 +14,8 @@ import javax.persistence.Id;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Coupon {
+
+    private static final int LIMITED_RATE = 4;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,10 +36,26 @@ public class Coupon {
     }
 
     public Coupon(String code, int type, int amount, int rate, int maxDiscount) {
+        requireNotNegative(amount, "쿠폰 할인 금액은 0원 이상이어야 합니다.");
+        requireNotNegative(rate, "쿠폰 할인율은 0% 이상이어야 합니다.");
+        requireNotNegative(maxDiscount, "쿠폰 할인 한도는 0원 이상이어야 합니다.");
+        requireMaxDiscountForLimitedRate(type, maxDiscount);
         this.code = code;
         this.type = type;
         this.amount = amount;
         this.rate = rate;
         this.maxDiscount = maxDiscount;
+    }
+
+    private static void requireNotNegative(int value, String message) {
+        if (value < 0) {
+            throw new BusinessRuleException(message);
+        }
+    }
+
+    private static void requireMaxDiscountForLimitedRate(int type, int maxDiscount) {
+        if (type == LIMITED_RATE && maxDiscount == 0) {
+            throw new BusinessRuleException("할인 한도가 있는 정률 쿠폰은 할인 한도가 1원 이상이어야 합니다.");
+        }
     }
 }

@@ -3,6 +3,7 @@ package nextstep.order.domain;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OrderPricingTest {
 
@@ -19,6 +20,13 @@ class OrderPricingTest {
     @Test
     void 할인이_금액보다_크면_0원까지만_할인한다() {
         assertThat(new OrderPricing(10_000, 9_000, false).discount(20_000).total()).isZero();
+    }
+
+    @Test
+    void 음수_할인은_결제_금액을_늘리지_않고_거부한다() {
+        OrderPricing pricing = new OrderPricing(10_000, 10_000, false);
+
+        assertThatThrownBy(() -> pricing.discount(-5_000)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
