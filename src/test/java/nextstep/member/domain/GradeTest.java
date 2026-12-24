@@ -34,6 +34,11 @@ class GradeTest {
     }
 
     @Test
+    void 큰_금액도_할인_금액이_넘치지_않는다() {
+        assertThat(Grade.GOLD.applyDiscount(2_000_000_000)).isEqualTo(1_900_000_000);
+    }
+
+    @Test
     void VIP_등급만_VIP다() {
         assertThat(Grade.VIP.isVip()).isTrue();
         assertThat(Grade.GOLD.isVip()).isFalse();
