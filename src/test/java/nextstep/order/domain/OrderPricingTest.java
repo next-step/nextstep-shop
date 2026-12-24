@@ -30,17 +30,39 @@ class OrderPricingTest {
     }
 
     @Test
-    void 큰_금액도_비율_금액이_음수가_되지_않는다() {
-        assertThat(new OrderPricing(300_000_000, 300_000_000, false).rateOf(10)).isEqualTo(30_000_000);
+    void 쿠폰_할인_금액을_뺀다() {
+        OrderPricing result = new OrderPricing(60_000, 57_000, false).applyCoupon(new CouponDiscount(3_000));
+
+        assertThat(result).isEqualTo(new OrderPricing(60_000, 54_000, false));
     }
 
     @Test
-    void 비율_금액이_int_범위를_넘으면_int_최댓값을_돌려준다() {
-        assertThat(new OrderPricing(2_000_000_000, 2_000_000_000, false).rateOf(150)).isEqualTo(Integer.MAX_VALUE);
+    void 쿠폰_할인이_금액보다_크면_0원까지만_할인한다() {
+        OrderPricing result = new OrderPricing(10_000, 10_000, false).applyCoupon(new CouponDiscount(15_000));
+
+        assertThat(result.total()).isZero();
     }
 
     @Test
-    void 비율_금액의_원_단위_미만은_버린다() {
-        assertThat(new OrderPricing(1_999, 1_999, false).rateOf(15)).isEqualTo(299);
+    void 쿠폰_할인이_int_최댓값이어도_0원까지만_할인한다() {
+        OrderPricing result = new OrderPricing(2_000_000_000, 2_000_000_000, false)
+                .applyCoupon(new CouponDiscount(Integer.MAX_VALUE));
+
+        assertThat(result.total()).isZero();
+    }
+
+    @Test
+    void 쿠폰이_배송비를_면제하면_무료_배송으로_표시한다() {
+        OrderPricing result = new OrderPricing(10_000, 9_500, false).applyCoupon(new CouponDiscount(0, true));
+
+        assertThat(result).isEqualTo(new OrderPricing(10_000, 9_500, true));
+    }
+
+    @Test
+    void 쿠폰_할인_금액이_음수이면_거부한다() {
+        OrderPricing pricing = new OrderPricing(10_000, 10_000, false);
+
+        assertThatThrownBy(() -> pricing.applyCoupon(new CouponDiscount(-5_000)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

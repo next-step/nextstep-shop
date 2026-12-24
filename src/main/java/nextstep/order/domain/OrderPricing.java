@@ -18,13 +18,13 @@ public record OrderPricing(int originalTotal, int total, boolean freeShipping) {
         return new OrderPricing(originalTotal, total - Math.min(amount, total), freeShipping);
     }
 
-    /**
-     * 현재 금액의 비율에 해당하는 금액. 원 단위 미만은 버린다.
-     * 큰 금액에서 int 곱셈이 넘치지 않도록 long으로 계산한다. 결과가 int 범위를 넘으면 int 최댓값을 돌려준다.
-     */
-    public int rateOf(int rate) {
-        long amount = (long) total * rate / 100;
-        return (int) Math.min(amount, Integer.MAX_VALUE);
+    /** 쿠폰 할인 결과를 적용한다. 할인 금액은 현재 금액까지만 적용하고, 배송비 면제를 표시한다. */
+    public OrderPricing applyCoupon(CouponDiscount coupon) {
+        OrderPricing discounted = discount(coupon.amount());
+        if (coupon.freeShipping()) {
+            return discounted.markFreeShipping();
+        }
+        return discounted;
     }
 
     public OrderPricing addFee(int fee) {

@@ -26,7 +26,8 @@ public final class OrderPricingPolicies {
     }
 
     public OrderPricing apply(OrderPricing pricing, Grade grade, LocalDate orderDate) {
-        OrderPricing discounted = couponPolicy.apply(pricing, grade);
+        CouponDiscount coupon = couponPolicy.discount(pricing.total(), pricing.originalTotal(), grade);
+        OrderPricing discounted = pricing.applyCoupon(coupon);
         OrderPricing withFee = shippingFeePolicy.apply(discounted, grade);
         return sundayDiscountPolicy.apply(withFee, orderDate);
     }
