@@ -1,14 +1,17 @@
 package nextstep.order.application;
 
 import nextstep.common.domain.BusinessRuleException;
+import nextstep.coupon.application.CouponService;
 import nextstep.coupon.domain.Coupon;
 import nextstep.fake.FakeCouponRepository;
 import nextstep.fake.FakeMemberRepository;
 import nextstep.fake.FakeProductRepository;
 import nextstep.fake.SpyNotificationGateway;
 import nextstep.fake.SpyPaymentGateway;
+import nextstep.member.application.MemberService;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
+import nextstep.product.application.ProductService;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;
 
@@ -358,7 +361,8 @@ class OrderServiceTest {
         ZoneId zone = ZoneId.systemDefault();
         Clock clock = Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
         return new OrderService(
-                memberRepository, productRepository, couponRepository, clock, paymentGateway, notificationGateway);
+                new MemberService(memberRepository), new ProductService(productRepository), new CouponService(couponRepository),
+                clock, paymentGateway, notificationGateway);
     }
 
     private Member 회원(Grade grade) {
