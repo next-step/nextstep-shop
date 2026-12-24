@@ -12,12 +12,13 @@ public final class CouponPolicyFactory {
 
     private final Map<Integer, Function<Coupon, CouponPolicy>> creators;
 
-    /** 기본 쿠폰 3종(정액, 정률, 무료 배송)이 등록된 팩토리. */
+    /** 기본 쿠폰 4종(정액, 정률, 무료 배송, 한도 정률)이 등록된 팩토리. */
     public CouponPolicyFactory() {
         this(Map.of(
                 1, coupon -> new FixedAmountCouponPolicy(coupon.getAmount()),
                 2, coupon -> new FixedRateCouponPolicy(coupon.getRate()),
-                3, coupon -> new FreeShippingCouponPolicy()
+                3, coupon -> new FreeShippingCouponPolicy(),
+                4, coupon -> new LimitedRateCouponPolicy(coupon.getRate(), coupon.getMaxDiscount())
         ));
     }
 

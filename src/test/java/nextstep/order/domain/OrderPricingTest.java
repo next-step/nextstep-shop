@@ -20,4 +20,9 @@ class OrderPricingTest {
     void 할인이_금액보다_크면_0원까지만_할인한다() {
         assertThat(new OrderPricing(10_000, 9_000, false).discount(20_000).total()).isZero();
     }
+
+    @Test
+    void 비율_금액의_원_단위_미만은_버린다() {
+        assertThat(new OrderPricing(1_999, 1_999, false).rateOf(15)).isEqualTo(299);
+    }
 }

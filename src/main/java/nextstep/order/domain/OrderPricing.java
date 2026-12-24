@@ -12,6 +12,11 @@ public record OrderPricing(int originalTotal, int total, boolean freeShipping) {
         return new OrderPricing(originalTotal, total - Math.min(amount, total), freeShipping);
     }
 
+    /** 현재 금액의 비율에 해당하는 금액. 원 단위 미만은 버린다. */
+    public int rateOf(int rate) {
+        return total * rate / 100;
+    }
+
     public OrderPricing addFee(int fee) {
         return new OrderPricing(originalTotal, total + fee, freeShipping);
     }
