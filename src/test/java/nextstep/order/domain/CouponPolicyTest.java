@@ -35,6 +35,24 @@ class CouponPolicyTest {
     }
 
     @Test
+    void 정률_쿠폰은_큰_금액에서도_할인율만큼_뺀다() {
+        OrderPricing pricing = new OrderPricing(300_000_000, 300_000_000, false);
+
+        OrderPricing result = factory.create(new Coupon("TEN", 2, 0, 10)).apply(pricing, Grade.NORMAL);
+
+        assertThat(result.total()).isEqualTo(270_000_000);
+    }
+
+    @Test
+    void 할인율이_100퍼센트를_넘는_정률_쿠폰은_큰_금액에서도_0원까지만_할인한다() {
+        OrderPricing pricing = new OrderPricing(2_000_000_000, 2_000_000_000, false);
+
+        OrderPricing result = factory.create(new Coupon("RATE150", 2, 0, 150)).apply(pricing, Grade.NORMAL);
+
+        assertThat(result.total()).isZero();
+    }
+
+    @Test
     void 무료_배송_쿠폰은_할인_전_금액이_1만원_이상이면_배송비를_면제한다() {
         OrderPricing pricing = new OrderPricing(10_000, 10_000, false);
 

@@ -30,6 +30,16 @@ class OrderPricingTest {
     }
 
     @Test
+    void 큰_금액도_비율_금액이_음수가_되지_않는다() {
+        assertThat(new OrderPricing(300_000_000, 300_000_000, false).rateOf(10)).isEqualTo(30_000_000);
+    }
+
+    @Test
+    void 비율_금액이_int_범위를_넘으면_int_최댓값을_돌려준다() {
+        assertThat(new OrderPricing(2_000_000_000, 2_000_000_000, false).rateOf(150)).isEqualTo(Integer.MAX_VALUE);
+    }
+
+    @Test
     void 비율_금액의_원_단위_미만은_버린다() {
         assertThat(new OrderPricing(1_999, 1_999, false).rateOf(15)).isEqualTo(299);
     }

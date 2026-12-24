@@ -18,6 +18,13 @@ class LimitedRateCouponPolicyTest {
     }
 
     @Test
+    void 큰_금액도_한도만큼_할인한다() {
+        OrderPricing result = policy.apply(new OrderPricing(300_000_000, 300_000_000, false), Grade.NORMAL);
+
+        assertThat(result.total()).isEqualTo(299_990_000);
+    }
+
+    @Test
     void 할인_금액이_한도와_같으면_한도만큼_할인한다() {
         OrderPricing result = policy.apply(new OrderPricing(50_000, 50_000, false), Grade.NORMAL);
 

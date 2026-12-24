@@ -18,9 +18,13 @@ public record OrderPricing(int originalTotal, int total, boolean freeShipping) {
         return new OrderPricing(originalTotal, total - Math.min(amount, total), freeShipping);
     }
 
-    /** 현재 금액의 비율에 해당하는 금액. 원 단위 미만은 버린다. */
+    /**
+     * 현재 금액의 비율에 해당하는 금액. 원 단위 미만은 버린다.
+     * 큰 금액에서 int 곱셈이 넘치지 않도록 long으로 계산한다. 결과가 int 범위를 넘으면 int 최댓값을 돌려준다.
+     */
     public int rateOf(int rate) {
-        return total * rate / 100;
+        long amount = (long) total * rate / 100;
+        return (int) Math.min(amount, Integer.MAX_VALUE);
     }
 
     public OrderPricing addFee(int fee) {
