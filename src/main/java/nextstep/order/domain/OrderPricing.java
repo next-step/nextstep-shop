@@ -7,8 +7,9 @@ package nextstep.order.domain;
  */
 public record OrderPricing(int originalTotal, int total, boolean freeShipping) {
 
+    /** 현재 금액을 넘는 할인은 현재 금액까지만 적용한다. 결제 금액은 0원 미만이 되지 않는다. */
     public OrderPricing discount(int amount) {
-        return new OrderPricing(originalTotal, total - amount, freeShipping);
+        return new OrderPricing(originalTotal, total - Math.min(amount, total), freeShipping);
     }
 
     public OrderPricing addFee(int fee) {

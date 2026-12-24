@@ -13,9 +13,13 @@ public class AcceptanceHooks {
     @Autowired
     DatabaseCleaner databaseCleaner;
 
+    @Autowired
+    MutableClock clock;
+
     @Before
     public void setUp() {
         RestAssured.port = port;
         databaseCleaner.clean();
+        clock.set(AcceptanceClockConfig.기준_월요일.atStartOfDay(clock.getZone()).toInstant());
     }
 }

@@ -200,15 +200,15 @@ class OrderServiceTest {
     }
 
     @Test
-    void 정액_쿠폰이_상품_금액보다_크면_음수_금액을_결제한다() {
+    void 정액_쿠폰이_상품_금액보다_크면_상품_금액만큼만_할인한다() {
         Member member = 회원(Grade.NORMAL);
         Product pen = 상품("볼펜", 500, 100);
         couponRepository.save(aCoupon().code("BIG").fixedAmount(5_000).build());
 
-        // 500 - 5,000 = -4,500, 배송비 3,000 → -1,500
-        assertThat(주문한다(orderService, member, pen, 1, "BIG")).isEqualTo(-1_500);
+        // 할인은 500원까지만 → 0, 배송비 3,000
+        assertThat(주문한다(orderService, member, pen, 1, "BIG")).isEqualTo(3_000);
         assertThat(paymentGateway.payments())
-                .containsExactly(new SpyPaymentGateway.Payment(member.getCardNo(), -1_500));
+                .containsExactly(new SpyPaymentGateway.Payment(member.getCardNo(), 3_000));
     }
 
     @Test

@@ -28,10 +28,10 @@ class SundayDiscountPolicyTest {
     }
 
     @Test
-    void 일요일_할인_금액이_현재_금액보다_크면_음수가_된다() {
+    void 일요일_할인_금액이_현재_금액보다_크면_0원이_된다() {
         OrderPricing pricing = new OrderPricing(500, 500, true);
 
-        assertThat(policy.apply(pricing, SUNDAY).total()).isEqualTo(-500);
+        assertThat(policy.apply(pricing, SUNDAY).total()).isEqualTo(0);
     }
 
     @Test
