@@ -104,6 +104,15 @@ class OrderAmountTest {
     }
 
     @Test
+    void 금액이_커도_정률_할인이_뒤집히지_않는다() {
+        // int 로 곱하면 payment * rate 가 넘쳐 음수가 되고, 깎는 대신 붙는다
+        OrderAmount amount = new OrderAmount(100_000_000, Grade.NORMAL);
+
+        assertThat(amount.discountRate(50).payment()).isEqualTo(50_000_000);
+        assertThat(amount.discountRateUpTo(50, 90_000_000).payment()).isEqualTo(50_000_000);
+    }
+
+    @Test
     void 쿠폰_할인은_결제_금액보다_많이_깎지_못한다() {
         OrderAmount amount = new OrderAmount(10_000, Grade.VIP);
 

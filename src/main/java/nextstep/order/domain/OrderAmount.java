@@ -37,12 +37,17 @@ public class OrderAmount {
     }
 
     public OrderAmount discountRate(int rate) {
-        return discount(payment * rate / 100);
+        return discount(rateOf(rate));
     }
 
     /** 비율만큼 깎되 할인 금액이 한도를 넘지 않는다. */
     public OrderAmount discountRateUpTo(int rate, int limit) {
-        return discount(Math.min(payment * rate / 100, limit));
+        return discount(Math.min(rateOf(rate), limit));
+    }
+
+    /** 큰 금액에서 int 가 넘치지 않도록 long 으로 곱한다. 결과는 결제 금액 이하라 int 에 담긴다. */
+    private int rateOf(int rate) {
+        return (int) ((long) payment * rate / 100);
     }
 
     /** 할인 전 상품 금액이 기준 이상이면 배송비를 면제한다. */

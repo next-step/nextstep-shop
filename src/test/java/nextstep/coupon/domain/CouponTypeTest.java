@@ -43,6 +43,15 @@ class CouponTypeTest {
     }
 
     @Test
+    void 할인율은_100퍼센트를_넘을_수_없다() {
+        assertThatCode(() -> CouponType.RATE.validate(0, 100, 0)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> CouponType.RATE.validate(0, 101, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> CouponType.RATE_WITH_LIMIT.validate(0, 150, 10_000))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void 무료_배송_쿠폰은_아무_값도_가지지_않는다() {
         assertThatCode(() -> CouponType.FREE_SHIPPING.validate(0, 0, 0)).doesNotThrowAnyException();
         assertThatThrownBy(() -> CouponType.FREE_SHIPPING.validate(3_000, 0, 0))

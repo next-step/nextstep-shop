@@ -29,7 +29,7 @@ public enum CouponType {
         @Override
         public void validate(int amount, int rate, int discountLimit) {
             requireAbsent("할인 금액", amount);
-            requirePresent("할인율", rate);
+            requireRate(rate);
             requireAbsent("할인 한도", discountLimit);
         }
 
@@ -43,7 +43,7 @@ public enum CouponType {
         @Override
         public void validate(int amount, int rate, int discountLimit) {
             requireAbsent("할인 금액", amount);
-            requirePresent("할인율", rate);
+            requireRate(rate);
             requirePresent("할인 한도", discountLimit);
         }
 
@@ -73,6 +73,8 @@ public enum CouponType {
     /** 무료 배송 쿠폰이 먹히는 최소 상품 금액. */
     private static final int MINIMUM_PRODUCT_TOTAL = 10_000;
 
+    private static final int MAX_RATE = 100;
+
     private final int code;
 
     CouponType(int code) {
@@ -83,6 +85,13 @@ public enum CouponType {
 
     /** 이 종류가 쓰지 않는 값이 들어오면 거절한다. */
     public abstract void validate(int amount, int rate, int discountLimit);
+
+    void requireRate(int rate) {
+        requirePresent("할인율", rate);
+        if (rate > MAX_RATE) {
+            throw new IllegalArgumentException("할인율은 " + MAX_RATE + "%를 넘을 수 없다: " + rate);
+        }
+    }
 
     void requirePresent(String field, int value) {
         if (value <= 0) {
