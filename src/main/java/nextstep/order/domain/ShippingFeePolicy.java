@@ -14,9 +14,15 @@ public record ShippingFeePolicy(Money freeShippingThreshold, Money fee) {
     }
 
     public OrderPricing apply(OrderPricing pricing, Grade grade) {
-        if (pricing.total().isLessThan(freeShippingThreshold) && !grade.isVip() && !pricing.freeShipping()) {
+        if (isFeeCharged(pricing, grade)) {
             return pricing.addFee(fee);
         }
         return pricing;
+    }
+
+    /** 기준 금액 미만이고, VIP가 아니고, 쿠폰이 배송비를 면제하지 않았으면 배송비를 낸다. */
+    private boolean isFeeCharged(OrderPricing pricing, Grade grade) {
+        boolean belowThreshold = pricing.total().isLessThan(freeShippingThreshold);
+        return belowThreshold && !grade.isVip() && !pricing.freeShipping();
     }
 }
