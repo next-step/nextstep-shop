@@ -1,6 +1,7 @@
 package nextstep.product.domain;
 
 import nextstep.common.domain.Money;
+import nextstep.common.domain.BusinessRuleException;
 import org.junit.jupiter.api.Test;
 
 import static nextstep.fixture.ProductBuilder.aProduct;
@@ -14,8 +15,8 @@ class ProductTest {
     void 재고가_수량보다_적으면_재고_부족_예외가_난다() {
         Product product = aProduct().stock(1).build();
 
-        assertThatThrownBy(() -> product.checkStock(2))
-                .isExactlyInstanceOf(RuntimeException.class)
+        assertThatThrownBy(() -> product.checkStock(new Quantity(2)))
+                .isExactlyInstanceOf(BusinessRuleException.class)
                 .hasMessage("재고 부족");
     }
 
@@ -23,32 +24,34 @@ class ProductTest {
     void 재고와_수량이_같으면_예외가_나지_않는다() {
         Product product = aProduct().stock(2).build();
 
-        assertThatCode(() -> product.checkStock(2)).doesNotThrowAnyException();
+        assertThatCode(() -> product.checkStock(new Quantity(2))).doesNotThrowAnyException();
     }
 
     @Test
     void 금액은_단가에_수량을_곱한_값이다() {
         Product product = aProduct().price(10_000).build();
 
-        assertThat(product.calculatePrice(3)).isEqualTo(new Money(30_000));
+        assertThat(product.calculatePrice(new Quantity(3))).isEqualTo(new Money(30_000));
     }
 
     @Test
     void 재고를_차감하면_남은_재고가_줄어든다() {
         Product product = aProduct().stock(5).build();
 
-        product.decreaseStock(3);
+        product.decreaseStock(new Quantity(3));
 
         assertThat(product.getStock()).isEqualTo(2);
     }
 
     @Test
-    void 재고_차감은_음수가_되어도_막지_않는다() {
+    void 재고보다_많이_차감하면_재고_부족_예외가_나고_재고는_그대로다() {
         Product product = aProduct().stock(5).build();
 
-        product.decreaseStock(3);
-        product.decreaseStock(4);
+        product.decreaseStock(new Quantity(3));
 
-        assertThat(product.getStock()).isEqualTo(-2);
+        assertThatThrownBy(() -> product.decreaseStock(new Quantity(3)))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("재고 부족");
+        assertThat(product.getStock()).isEqualTo(2);
     }
 }

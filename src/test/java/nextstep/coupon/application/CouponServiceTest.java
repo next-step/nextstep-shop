@@ -1,5 +1,6 @@
 package nextstep.coupon.application;
 
+import nextstep.common.domain.BusinessRuleException;
 import nextstep.coupon.domain.Coupon;
 import nextstep.coupon.domain.FixedAmountCouponPolicy;
 import nextstep.coupon.domain.NoEffectCouponPolicy;
@@ -27,7 +28,9 @@ class CouponServiceTest {
     }
 
     @Test
-    void 없는_쿠폰_코드면_NullPointerException이_난다() {
-        assertThatThrownBy(() -> couponService.findPolicy("NONE")).isInstanceOf(NullPointerException.class);
+    void 없는_쿠폰_코드면_거절한다() {
+        assertThatThrownBy(() -> couponService.findPolicy("NONE"))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("존재하지 않는 쿠폰입니다: NONE");
     }
 }

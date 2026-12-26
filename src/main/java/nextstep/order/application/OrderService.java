@@ -9,6 +9,7 @@ import nextstep.member.domain.Member;
 import nextstep.order.domain.Order;
 import nextstep.product.application.ProductService;
 import nextstep.product.domain.ProductQuantities;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +28,7 @@ public class OrderService {
     private final CouponService couponService;
     private final Clock clock;
     private final PaymentGateway paymentGateway;
-    private final NotificationGateway notificationGateway;
+    private final ApplicationEventPublisher eventPublisher;
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberService.find(memberId);
@@ -38,9 +39,11 @@ public class OrderService {
         Order order = new Order(member.getGrade(), products.totalPrice(), couponPolicy);
         Money total = order.calculateTotal(LocalDate.now(clock));
 
-        paymentGateway.pay(member.getCardNo(), total.won());
+        // 재고를 먼저 차감한다. 결제가 실패하면 트랜잭션이 롤백되어 재고도 돌아온다.
         productService.decreaseStocks(products);
-        notificationGateway.send(member.getEmail(), "주문 완료: " + total.won());
+        paymentGateway.pay(member.getCardNo(), total.won());
+        // 메일은 커밋 뒤에 보낸다(OrderCompletedNotification).
+        eventPublisher.publishEvent(new OrderCompleted(member.getEmail(), total.won()));
         return total.won();
     }
 }

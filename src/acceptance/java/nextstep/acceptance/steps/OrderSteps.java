@@ -8,7 +8,12 @@ import nextstep.acceptance.support.OrderApi;
 import nextstep.acceptance.support.ProductApi;
 import nextstep.acceptance.support.ScenarioContext;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,6 +23,7 @@ public class OrderSteps {
     private final ScenarioContext context;
 
     private ExtractableResponse<Response> 주문_응답;
+    private final List<Integer> 동시_주문_상태들 = new ArrayList<>();
 
     public OrderSteps(ScenarioContext context) {
         this.context = context;
@@ -31,6 +37,50 @@ public class OrderSteps {
     @When("회원 {string}(이)(가) 상품 {string}(을)(를) {int}개 쿠폰 {string}(을)(를) 사용해 주문한다")
     public void 쿠폰을_사용해_주문한다(String 회원_이름, String 상품_이름, int 수량, String 쿠폰_코드) {
         주문한다(회원_이름, 상품_이름, 수량, 쿠폰_코드);
+    }
+
+    @When("회원 {string}(이)(가) 상품 {string}(을)(를) {int}개와 {int}개로 나눠 주문한다")
+    public void 같은_상품을_나눠_주문한다(String 회원_이름, String 상품_이름, int 첫째_수량, int 둘째_수량) {
+        Long 상품_id = ProductApi.이름으로_id를_찾는다(상품_이름);
+        주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of(상품_id, 상품_id), List.of(첫째_수량, 둘째_수량), null);
+    }
+
+    @When("회원 {string}(이)(가) 상품 {string}(을)(를) 수량 없이 주문한다")
+    public void 수량_없이_주문한다(String 회원_이름, String 상품_이름) {
+        Long 상품_id = ProductApi.이름으로_id를_찾는다(상품_이름);
+        주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of(상품_id), List.of(), null);
+    }
+
+    @When("회원 {string}(이)(가) 없는 상품 {int}번을 {int}개 주문한다")
+    public void 없는_상품을_주문한다(String 회원_이름, int 상품_번호, int 수량) {
+        주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of((long) 상품_번호), List.of(수량), null);
+    }
+
+    @When("회원 {string}(이)(가) 상품 {string}(을)(를) 1개씩 {int}번 동시에 주문한다")
+    public void 동시에_주문한다(String 회원_이름, String 상품_이름, int 횟수) throws Exception {
+        Long 회원_id = context.회원(회원_이름);
+        Long 상품_id = ProductApi.이름으로_id를_찾는다(상품_이름);
+        ExecutorService executor = Executors.newFixedThreadPool(횟수);
+        CountDownLatch 출발선 = new CountDownLatch(1);
+        List<Future<Integer>> 결과들 = new ArrayList<>();
+        for (int i = 0; i < 횟수; i++) {
+            결과들.add(executor.submit(() -> {
+                출발선.await();
+                return OrderApi.주문한다(회원_id, List.of(상품_id), List.of(1), null).statusCode();
+            }));
+        }
+        출발선.countDown();
+        동시_주문_상태들.clear();
+        for (Future<Integer> 결과 : 결과들) {
+            동시_주문_상태들.add(결과.get());
+        }
+        executor.shutdown();
+    }
+
+    @Then("주문 {int}건은 성공하고 {int}건은 거절된다")
+    public void 동시_주문_결과(int 성공, int 거절) {
+        assertThat(동시_주문_상태들.stream().filter(상태 -> 상태 == 200).count()).as("성공한 주문").isEqualTo(성공);
+        assertThat(동시_주문_상태들.stream().filter(상태 -> 상태 == 400).count()).as("거절된 주문").isEqualTo(거절);
     }
 
     @Then("주문 금액은 {int}원이다")

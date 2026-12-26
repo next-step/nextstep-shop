@@ -22,6 +22,11 @@ public class FakeProductRepository implements ProductRepository {
     }
 
     @Override
+    public Product findWithLockById(Long id) {
+        return store.get(id);
+    }
+
+    @Override
     public List<Product> findAll() {
         return new ArrayList<>(store.values());
     }

@@ -16,6 +16,11 @@ public class ProductSteps {
         assertThat(ProductApi.등록한다(이름, 가격, 넉넉한_재고).statusCode()).as("상품 등록 응답").isEqualTo(201);
     }
 
+    @Given("가격이 {int}원이고 재고가 {int}개인 상품 {string}(이)(가) 있다")
+    public void 재고가_정해진_상품이_있다(int 가격, int 재고, String 이름) {
+        assertThat(ProductApi.등록한다(이름, 가격, 재고).statusCode()).as("상품 등록 응답").isEqualTo(201);
+    }
+
     @Then("상품 목록에서 {string}의 가격은 {int}원이다")
     public void 상품_가격(String 이름, int 가격) {
         Integer 조회한_가격 = ProductApi.이름으로_찾는다(이름, "price");
