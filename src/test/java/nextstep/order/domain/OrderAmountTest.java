@@ -82,6 +82,28 @@ class OrderAmountTest {
     }
 
     @Test
+    void 한도가_있는_정률_할인은_한도보다_적으면_비율만큼_깎는다() {
+        OrderAmount amount = new OrderAmount(30_000, Grade.NORMAL);
+
+        assertThat(amount.discountRateUpTo(20, 10_000).payment()).isEqualTo(24_000);
+    }
+
+    @Test
+    void 한도가_있는_정률_할인은_한도와_같으면_그대로_깎는다() {
+        OrderAmount amount = new OrderAmount(50_000, Grade.NORMAL);
+
+        assertThat(amount.discountRateUpTo(20, 10_000).payment()).isEqualTo(40_000);
+    }
+
+    @Test
+    void 한도가_있는_정률_할인은_한도를_넘으면_한도까지만_깎는다() {
+        // 60,000 → 등급 57,000 → 20% 는 11,400 이지만 한도 10,000 까지만
+        OrderAmount amount = new OrderAmount(60_000, Grade.GOLD);
+
+        assertThat(amount.discountRateUpTo(20, 10_000).payment()).isEqualTo(47_000);
+    }
+
+    @Test
     void 쿠폰_할인은_결제_금액보다_많이_깎지_못한다() {
         OrderAmount amount = new OrderAmount(10_000, Grade.VIP);
 

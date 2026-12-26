@@ -25,6 +25,13 @@ public enum CouponType {
         }
     },
 
+    RATE_WITH_LIMIT(4) {
+        @Override
+        OrderAmount applyTo(OrderAmount amount, Coupon coupon, Grade grade) {
+            return amount.discountRateUpTo(coupon.getRate(), coupon.getDiscountLimit());
+        }
+    },
+
     FREE_SHIPPING(3) {
         @Override
         OrderAmount applyTo(OrderAmount amount, Coupon coupon, Grade grade) {

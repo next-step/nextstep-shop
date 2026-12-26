@@ -31,6 +31,16 @@ class CouponTest {
     }
 
     @Test
+    void 한도가_있는_정률_쿠폰은_한도를_넘게_깎지_않는다() {
+        // 60,000 → 등급 57,000 → 20% 는 11,400 이지만 한도 10,000 까지만
+        OrderAmount amount = new OrderAmount(60_000, Grade.GOLD);
+
+        OrderAmount discounted = aCoupon().rateUpTo(20, 10_000).build().applyTo(amount, Grade.GOLD);
+
+        assertThat(discounted.payment()).isEqualTo(47_000);
+    }
+
+    @Test
     void 무료_배송_쿠폰은_상품_금액이_1만원_이상이면_배송비를_없앤다() {
         OrderAmount amount = new OrderAmount(10_000, Grade.NORMAL);
 

@@ -30,11 +30,14 @@ public class Coupon {
 
     private int rate;
 
-    public Coupon(String code, CouponType type, int amount, int rate) {
+    private int discountLimit;
+
+    public Coupon(String code, CouponType type, int amount, int rate, int discountLimit) {
         this.code = code;
         this.type = type;
         this.amount = amount;
         this.rate = rate;
+        this.discountLimit = discountLimit;
     }
 
     /** 쿠폰 종류에 맞게 할인한 금액을 돌려준다. */

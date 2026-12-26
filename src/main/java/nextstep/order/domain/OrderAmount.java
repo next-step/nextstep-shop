@@ -40,6 +40,11 @@ public class OrderAmount {
         return discount(payment * rate / 100);
     }
 
+    /** 비율만큼 깎되 할인 금액이 한도를 넘지 않는다. */
+    public OrderAmount discountRateUpTo(int rate, int limit) {
+        return discount(Math.min(payment * rate / 100, limit));
+    }
+
     /** 할인 전 상품 금액이 기준 이상이면 배송비를 면제한다. */
     public OrderAmount applyFreeShipping(int minimumProductTotal) {
         return new OrderAmount(productTotal, payment, productTotal >= minimumProductTotal);
