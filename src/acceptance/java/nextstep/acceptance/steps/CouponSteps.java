@@ -2,6 +2,8 @@ package nextstep.acceptance.steps;
 
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import nextstep.acceptance.support.ScenarioContext;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import nextstep.acceptance.support.CouponApi;
@@ -9,6 +11,12 @@ import nextstep.acceptance.support.CouponApi;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CouponSteps {
+
+    private final ScenarioContext context;
+
+    public CouponSteps(ScenarioContext context) {
+        this.context = context;
+    }
 
     @Given("할인 금액이 {int}원인 정액 쿠폰 {string}(이)(가) 있다")
     public void 정액_쿠폰이_있다(int 할인_금액, String 코드) {
@@ -29,6 +37,16 @@ public class CouponSteps {
     @Given("무료 배송 쿠폰 {string}(이)(가) 있다")
     public void 무료_배송_쿠폰이_있다(String 코드) {
         assertThat(CouponApi.무료_배송_쿠폰을_등록한다(코드).statusCode()).as("쿠폰 등록 응답").isEqualTo(201);
+    }
+
+    @When("종류가 {int}인데 할인 금액 {int}원과 할인율 {int}%를 함께 넣어 쿠폰 {string}(을)(를) 등록한다")
+    public void 잘못된_쿠폰을_등록한다(int 종류, int 금액, int 할인율, String 코드) {
+        context.response = CouponApi.등록을_시도한다(코드, 종류, 금액, 할인율);
+    }
+
+    @Then("쿠폰 등록이 거절된다")
+    public void 쿠폰_등록이_거절된다() {
+        assertThat(context.response.statusCode()).as("쿠폰 등록 응답").isEqualTo(400);
     }
 
     @Then("쿠폰 {string}(을)(를) 조회하면 할인 금액은 {int}원이다")

@@ -25,10 +25,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * 레거시 OrderService 의 현재 동작을 고정하는 특성 테스트.
+ * 주문 금액 계산의 동작을 고정하는 테스트. 2단계 리팩터링의 안전망으로 시작했다.
  *
- * <p>이상해 보이는 기대값도 지금은 정답이다. 리팩터링이 끝날 때까지 기대값을 고치지 않는다.
- * 기대값을 고치고 싶어지면 동작을 바꿨다는 뜻이다.
+ * <p>기대값은 함부로 고치지 않는다. 고치고 싶어지면 동작을 바꿨다는 뜻이므로,
+ * 요구사항이 바뀌었는지 먼저 확인한다.
+ *
+ * <p>3단계에서 결제 금액이 음수가 되는 것이 버그로 확정되어 기대값 두 개를 고쳤다.
+ * 해당 테스트에는 무엇이 어떻게 바뀌었는지 주석을 달아 두었다.
  */
 class OrderServiceTest {
 

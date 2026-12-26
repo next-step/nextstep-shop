@@ -12,7 +12,8 @@ public class ScenarioClock extends Clock {
 
     private final ZoneId zone = ZoneId.systemDefault();
 
-    private LocalDate date = 기본_주문일;
+    /** 시나리오 스레드가 쓰고 요청을 처리하는 스레드가 읽는다. */
+    private volatile LocalDate date = 기본_주문일;
 
     public void 주문일을_정한다(LocalDate date) {
         this.date = date;
