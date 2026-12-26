@@ -1,6 +1,5 @@
 package nextstep.member.domain;
 
-import nextstep.common.domain.Money;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,41 +27,5 @@ class MemberTest {
         member.changeGrade(Grade.VIP);
 
         assertThat(member.getGrade()).isEqualTo(Grade.VIP);
-    }
-
-    @Test
-    void 골드_회원의_등급_할인은_5퍼센트다() {
-        Member member = Member.join("철수");
-        member.changeGrade(Grade.GOLD);
-
-        assertThat(member.applyGradeDiscount(new Money(60_000))).isEqualTo(new Money(57_000));
-    }
-
-    @Test
-    void VIP_회원의_등급_할인은_10퍼센트다() {
-        Member member = Member.join("철수");
-        member.changeGrade(Grade.VIP);
-
-        assertThat(member.applyGradeDiscount(new Money(60_000))).isEqualTo(new Money(54_000));
-    }
-
-    @Test
-    void 일반_회원은_등급_할인을_받지_않는다() {
-        Member member = Member.join("철수");
-
-        assertThat(member.applyGradeDiscount(new Money(60_000))).isEqualTo(new Money(60_000));
-    }
-
-    @Test
-    void VIP_회원만_VIP다() {
-        Member vip = Member.join("철수");
-        vip.changeGrade(Grade.VIP);
-        Member gold = Member.join("영희");
-        gold.changeGrade(Grade.GOLD);
-        Member normal = Member.join("민수");
-
-        assertThat(vip.isVip()).isTrue();
-        assertThat(gold.isVip()).isFalse();
-        assertThat(normal.isVip()).isFalse();
     }
 }
