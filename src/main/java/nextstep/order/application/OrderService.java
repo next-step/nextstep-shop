@@ -8,6 +8,7 @@ import nextstep.member.application.MemberService;
 import nextstep.member.domain.Member;
 import nextstep.order.domain.Order;
 import nextstep.product.application.ProductService;
+import nextstep.product.domain.ProductIdQuantities;
 import nextstep.product.domain.ProductQuantities;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -32,7 +33,7 @@ public class OrderService {
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberService.find(memberId);
-        ProductQuantities products = productService.findQuantities(productIds, quantities);
+        ProductQuantities products = productService.findQuantities(new ProductIdQuantities(productIds, quantities));
         products.checkStocks();
         CouponPolicy couponPolicy = couponService.findPolicy(couponCode);
 
