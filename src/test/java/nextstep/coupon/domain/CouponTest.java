@@ -10,6 +10,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CouponTest {
 
     @Test
+    void 알_수_없는_종류면_만들_수_없다() {
+        assertThatThrownBy(() -> new Coupon("ETC", 9, 0, 0))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("알 수 없는 쿠폰 종류입니다: 9");
+    }
+
+    @Test
     void 쿠폰_코드가_없거나_비어_있으면_만들_수_없다() {
         assertThatThrownBy(() -> new Coupon(null, 1, 1_000, 0))
                 .isInstanceOf(BusinessRuleException.class)

@@ -41,14 +41,14 @@ class LimitedRateCouponPolicyTest {
 
     @Test
     void 쿠폰_종류_4는_한도_정률_쿠폰이다() {
-        CouponPolicy created = new CouponPolicyFactory().create(new Coupon("LIMITED", 4, 0, 20, 10_000));
+        CouponPolicy created = new Coupon("LIMITED", 4, 0, 20, 10_000).policy();
 
         assertThat(created).isEqualTo(new LimitedRateCouponPolicy(20, 10_000));
     }
 
     @Test
     void 기존_정률_쿠폰은_한도_없이_할인한다() {
-        CouponDiscount result = new CouponPolicyFactory().create(new Coupon("RATE", 2, 0, 20))
+        CouponDiscount result = new Coupon("RATE", 2, 0, 20).policy()
                 .discount(new Money(100_000), new Money(100_000), Grade.NORMAL);
 
         assertThat(result).isEqualTo(new CouponDiscount(new Money(20_000)));

@@ -14,6 +14,7 @@ import nextstep.member.domain.Member;
 import nextstep.product.application.ProductService;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -284,7 +285,9 @@ class OrderServiceTest {
     void 알_수_없는_쿠폰_종류는_할인_없이_배송비만_계산한다() {
         Member member = 회원(Grade.NORMAL);
         Product shirt = 상품("셔츠", 10_000, 100);
-        couponRepository.save(new Coupon("ETC", 9, 0, 0));
+        Coupon etc = new Coupon("ETC", 1, 0, 0);
+        ReflectionTestUtils.setField(etc, "type", 9);  // 등록 규칙이 생기기 전에 저장된 데이터
+        couponRepository.save(etc);
 
         assertThat(주문한다(orderService, member, shirt, 1, "ETC")).isEqualTo(13_000);
     }
