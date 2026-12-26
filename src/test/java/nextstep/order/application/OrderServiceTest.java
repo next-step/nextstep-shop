@@ -1,20 +1,25 @@
 package nextstep.order.application;
 
 import nextstep.common.domain.BusinessRuleException;
+import nextstep.coupon.application.CouponService;
 import nextstep.coupon.domain.Coupon;
 import nextstep.fake.FakeCouponRepository;
 import nextstep.fake.FakeMemberRepository;
 import nextstep.fake.FakeProductRepository;
 import nextstep.fake.SpyNotificationGateway;
 import nextstep.fake.SpyPaymentGateway;
+import nextstep.member.application.MemberService;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
+import nextstep.product.application.ProductService;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -63,8 +68,8 @@ class OrderServiceTest {
         Product shirt = 상품("셔츠", 10_000, 1);
 
         assertThatThrownBy(() -> 주문한다(orderService, member, shirt, 2, null))
-                .isExactlyInstanceOf(RuntimeException.class)
-                .hasMessage("재고 부족");
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("재고가 부족합니다.");
 
         assertThat(paymentGateway.payments()).isEmpty();
         assertThat(notificationGateway.notifications()).isEmpty();
@@ -97,15 +102,17 @@ class OrderServiceTest {
     }
 
     @Test
-    void 같은_상품을_두_번_담으면_재고_확인은_각각_하고_차감은_누적된다() {
+    void 같은_상품을_두_번_담으면_거절되고_재고는_줄지_않는다() {
         Member member = 회원(Grade.NORMAL);
         Product shirt = 상품("셔츠", 10_000, 5);
 
-        int orderMoney = orderService.order(member.getId(),
-                List.of(shirt.getId(), shirt.getId()), List.of(3, 4), null);
+        assertThatThrownBy(() -> orderService.order(member.getId(),
+                List.of(shirt.getId(), shirt.getId()), List.of(3, 4), null))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("같은 상품을 여러 줄로 주문할 수 없습니다.");
 
-        assertThat(orderMoney).isEqualTo(70_000);
-        assertThat(재고(shirt)).isEqualTo(-2);   // 5 - 3 - 4. 음수 재고를 막지 않는다
+        assertThat(재고(shirt)).isEqualTo(5);
+        assertThat(paymentGateway.payments()).isEmpty();
     }
 
     @Test
@@ -116,8 +123,8 @@ class OrderServiceTest {
 
         assertThatThrownBy(() -> orderService.order(
                 member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 2), null))
-                .isExactlyInstanceOf(RuntimeException.class)
-                .hasMessage("재고 부족");
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("재고가 부족합니다.");
 
         assertThat(재고(shirt)).isEqualTo(10);
         assertThat(재고(coat)).isEqualTo(1);
@@ -200,15 +207,15 @@ class OrderServiceTest {
     }
 
     @Test
-    void 정액_쿠폰이_상품_금액보다_크면_음수_금액을_결제한다() {
+    void 정액_쿠폰이_상품_금액보다_크면_상품_금액만큼만_할인한다() {
         Member member = 회원(Grade.NORMAL);
         Product pen = 상품("볼펜", 500, 100);
         couponRepository.save(aCoupon().code("BIG").fixedAmount(5_000).build());
 
-        // 500 - 5,000 = -4,500, 배송비 3,000 → -1,500
-        assertThat(주문한다(orderService, member, pen, 1, "BIG")).isEqualTo(-1_500);
+        // 할인은 500원까지만 → 0, 배송비 3,000
+        assertThat(주문한다(orderService, member, pen, 1, "BIG")).isEqualTo(3_000);
         assertThat(paymentGateway.payments())
-                .containsExactly(new SpyPaymentGateway.Payment(member.getCardNo(), -1_500));
+                .containsExactly(new SpyPaymentGateway.Payment(member.getCardNo(), 3_000));
     }
 
     @Test
@@ -278,20 +285,24 @@ class OrderServiceTest {
     void 알_수_없는_쿠폰_종류는_할인_없이_배송비만_계산한다() {
         Member member = 회원(Grade.NORMAL);
         Product shirt = 상품("셔츠", 10_000, 100);
-        couponRepository.save(new Coupon("ETC", 9, 0, 0));
+        Coupon etc = new Coupon("ETC", 1, 0, 0);
+        ReflectionTestUtils.setField(etc, "type", 9);  // 등록 규칙이 생기기 전에 저장된 데이터
+        couponRepository.save(etc);
 
         assertThat(주문한다(orderService, member, shirt, 1, "ETC")).isEqualTo(13_000);
     }
 
     @Test
-    void 없는_쿠폰_코드면_NullPointerException이_나고_결제되지_않는다() {
+    void 없는_쿠폰_코드면_거절되고_결제되지_않는다() {
         Member member = 회원(Grade.NORMAL);
         Product shirt = 상품("셔츠", 10_000, 100);
 
         assertThatThrownBy(() -> 주문한다(orderService, member, shirt, 1, "NONE"))
-                .isInstanceOf(NullPointerException.class);
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("존재하지 않는 쿠폰입니다: NONE");
 
         assertThat(paymentGateway.payments()).isEmpty();
+        assertThat(재고(shirt)).isEqualTo(100);
     }
 
     // ---- 일요일 할인 ----
@@ -352,13 +363,65 @@ class OrderServiceTest {
                 .containsExactly(new SpyNotificationGateway.Notification(member.getEmail(), "주문 완료: 13000"));
     }
 
+    @Test
+    void 재고는_결제보다_먼저_차감한다() {
+        Member member = 회원(Grade.NORMAL);
+        Product shirt = 상품("셔츠", 10_000, 10);
+        List<Integer> 결제_시점_재고 = new ArrayList<>();
+        OrderService service = orderServiceWith(
+                (cardNo, amount) -> 결제_시점_재고.add(재고(shirt)), notificationGateway);
+
+        주문한다(service, member, shirt, 1, null);
+
+        assertThat(결제_시점_재고).containsExactly(9);
+    }
+
+    @Test
+    void 결제가_실패하면_예외가_나고_알림을_보내지_않는다() {
+        Member member = 회원(Grade.NORMAL);
+        Product shirt = 상품("셔츠", 10_000, 10);
+        OrderService service = orderServiceWith((cardNo, amount) -> {
+            throw new IllegalStateException("결제 실패");
+        }, notificationGateway);
+
+        assertThatThrownBy(() -> 주문한다(service, member, shirt, 1, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(notificationGateway.notifications()).isEmpty();
+    }
+
+    @Test
+    void 알림이_실패해도_주문은_완료된다() {
+        Member member = 회원(Grade.NORMAL);
+        Product shirt = 상품("셔츠", 10_000, 10);
+        OrderService service = orderServiceWith(paymentGateway, (to, content) -> {
+            throw new IllegalStateException("메일 서버 장애");
+        });
+
+        int total = 주문한다(service, member, shirt, 1, null);
+
+        assertThat(total).isEqualTo(13_000);
+        assertThat(paymentGateway.payments()).hasSize(1);
+    }
+
     // ---- 헬퍼 ----
 
     private OrderService orderServiceOn(LocalDate date) {
+        return orderServiceOn(date, paymentGateway, notificationGateway);
+    }
+
+    private OrderService orderServiceWith(PaymentGateway payment, NotificationGateway notification) {
+        return orderServiceOn(WEEKDAY, payment, notification);
+    }
+
+    /** 커밋 뒤 알림은 트랜잭션이 없는 단위 테스트에서 이벤트를 바로 전달해 확인한다. */
+    private OrderService orderServiceOn(LocalDate date, PaymentGateway payment, NotificationGateway notification) {
         ZoneId zone = ZoneId.systemDefault();
         Clock clock = Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
+        OrderCompletedNotification completed = new OrderCompletedNotification(notification);
         return new OrderService(
-                memberRepository, productRepository, couponRepository, clock, paymentGateway, notificationGateway);
+                new MemberService(memberRepository), new ProductService(productRepository), new CouponService(couponRepository),
+                clock, payment, event -> completed.onOrderCompleted((OrderCompleted) event));
     }
 
     private Member 회원(Grade grade) {

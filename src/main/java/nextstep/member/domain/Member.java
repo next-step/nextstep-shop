@@ -1,5 +1,6 @@
 package nextstep.member.domain;
 
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -42,14 +43,5 @@ public class Member {
 
     public void changeGrade(Grade grade) {
         this.grade = grade;
-    }
-
-    /** 회원 등급에 따른 할인 금액을 적용한다. */
-    public int applyGradeDiscount(int amount) {
-        return grade.applyDiscount(amount);
-    }
-
-    public boolean isVip() {
-        return grade.isVip();
     }
 }

@@ -1,18 +1,22 @@
 package nextstep.member.domain;
 
-/** 회원 등급. */
-public enum Grade {
-    NORMAL,
-    GOLD,
-    VIP;
+import nextstep.common.domain.Money;
 
-    /** 등급 할인을 적용한 금액을 돌려준다. 소수점 이하는 버린다. */
-    public int applyDiscount(int amount) {
-        return switch (this) {
-            case NORMAL -> amount;
-            case GOLD -> (int) (amount * 0.95);
-            case VIP -> (int) (amount * 0.9);
-        };
+/** 회원 등급. 등급마다 할인율(%)을 가진다. */
+public enum Grade {
+    NORMAL(0),
+    GOLD(5),
+    VIP(10);
+
+    private final int discountRate;
+
+    Grade(int discountRate) {
+        this.discountRate = discountRate;
+    }
+
+    /** 등급 할인을 적용한 금액을 돌려준다. 원 단위 미만은 버린다. 큰 금액에서 넘치지 않도록 long으로 계산한다. */
+    public Money applyDiscount(Money amount) {
+        return new Money((int) ((long) amount.won() * (100 - discountRate) / 100));
     }
 
     public boolean isVip() {

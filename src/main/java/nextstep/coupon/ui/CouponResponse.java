@@ -13,8 +13,9 @@ public class CouponResponse {
     private int type;
     private int amount;
     private int rate;
+    private int maxDiscount;
 
     public static CouponResponse from(Coupon coupon) {
-        return new CouponResponse(coupon.getId(), coupon.getCode(), coupon.getType(), coupon.getAmount(), coupon.getRate());
+        return new CouponResponse(coupon.getId(), coupon.getCode(), coupon.getType(), coupon.getAmount(), coupon.getRate(), coupon.getMaxDiscount());
     }
 }

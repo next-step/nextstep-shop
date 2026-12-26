@@ -1,6 +1,7 @@
 package nextstep.order.infra;
 
 import lombok.extern.slf4j.Slf4j;
+import nextstep.common.log.Masking;
 import nextstep.order.application.NotificationGateway;
 import org.springframework.stereotype.Component;
 
@@ -11,6 +12,6 @@ public class EmailSender implements NotificationGateway {
 
     @Override
     public void send(String to, String content) {
-        log.info("[이메일] 받는사람={}, 내용={}", to, content);
+        log.info("[이메일] 받는사람={}, 내용={}", Masking.email(to), content);
     }
 }

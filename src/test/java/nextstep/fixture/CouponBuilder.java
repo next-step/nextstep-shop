@@ -1,10 +1,10 @@
 package nextstep.fixture;
 
 import nextstep.coupon.domain.Coupon;
+import nextstep.coupon.domain.CouponType;
 
 /**
- * 테스트용 쿠폰 빌더. 쿠폰 종류(type 1·2)는 빌더 안에 숨긴다.
- * 쿠폰 종류(정액 1, 정률 2, 무료 배송 3)의 표현이 바뀌어도 이 클래스만 고치면 된다.
+ * 테스트용 쿠폰 빌더. 쿠폰 종류 번호는 빌더 안에 숨긴다(CouponType).
  * <pre>
  * Coupon fixed = aCoupon().fixedAmount(6_000).build();   // 정액
  * Coupon rate  = aCoupon().rate(10).build();             // 정률 10%
@@ -12,9 +12,9 @@ import nextstep.coupon.domain.Coupon;
  */
 public class CouponBuilder {
 
-    private static final int FIXED_AMOUNT = 1;
-    private static final int FIXED_RATE = 2;
-    private static final int FREE_SHIPPING = 3;
+    private static final int FIXED_AMOUNT = CouponType.FIXED_AMOUNT.code();
+    private static final int FIXED_RATE = CouponType.FIXED_RATE.code();
+    private static final int FREE_SHIPPING = CouponType.FREE_SHIPPING.code();
 
     private String code = "COUPON-001";
     private int type = FIXED_AMOUNT;
