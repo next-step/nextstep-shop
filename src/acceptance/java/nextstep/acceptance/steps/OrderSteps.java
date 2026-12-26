@@ -6,6 +6,7 @@ import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import nextstep.acceptance.support.OrderApi;
 import nextstep.acceptance.support.ProductApi;
+import nextstep.acceptance.support.RecordingNotificationGateway;
 import nextstep.acceptance.support.ScenarioContext;
 
 import java.util.ArrayList;
@@ -21,12 +22,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class OrderSteps {
 
     private final ScenarioContext context;
+    private final RecordingNotificationGateway notifications;
 
     private ExtractableResponse<Response> 주문_응답;
     private final List<Integer> 동시_주문_상태들 = new ArrayList<>();
 
-    public OrderSteps(ScenarioContext context) {
+    public OrderSteps(ScenarioContext context, RecordingNotificationGateway notifications) {
         this.context = context;
+        this.notifications = notifications;
     }
 
     @When("회원 {string}(이)(가) 상품 {string}(을)(를) {int}개 쿠폰 없이 주문한다")
@@ -86,6 +89,16 @@ public class OrderSteps {
     public void 동시_주문_결과(int 성공, int 거절) {
         assertThat(동시_주문_상태들.stream().filter(상태 -> 상태 == 200).count()).as("성공한 주문").isEqualTo(성공);
         assertThat(동시_주문_상태들.stream().filter(상태 -> 상태 == 400).count()).as("거절된 주문").isEqualTo(거절);
+    }
+
+    @Then("주문 완료 메일 {int}통이 발송된다")
+    public void 주문_완료_메일_건수(int 건수) {
+        assertThat(notifications.contents()).as("발송한 주문 완료 메일").hasSize(건수);
+    }
+
+    @Then("주문 완료 메일 내용은 {string}이다")
+    public void 주문_완료_메일_내용(String 내용) {
+        assertThat(notifications.contents()).as("발송한 주문 완료 메일").containsExactly(내용);
     }
 
     @Then("주문 금액은 {int}원이다")

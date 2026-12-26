@@ -16,10 +16,14 @@ public class AcceptanceHooks {
     @Autowired
     MutableClock clock;
 
+    @Autowired
+    RecordingNotificationGateway notifications;
+
     @Before
     public void setUp() {
         RestAssured.port = port;
         databaseCleaner.clean();
         clock.set(AcceptanceClockConfig.기준_월요일.atStartOfDay(clock.getZone()).toInstant());
+        notifications.clear();
     }
 }
