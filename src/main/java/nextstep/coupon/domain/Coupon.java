@@ -33,6 +33,7 @@ public class Coupon {
     private int discountLimit;
 
     public Coupon(String code, CouponType type, int amount, int rate, int discountLimit) {
+        type.validate(amount, rate, discountLimit);
         this.code = code;
         this.type = type;
         this.amount = amount;

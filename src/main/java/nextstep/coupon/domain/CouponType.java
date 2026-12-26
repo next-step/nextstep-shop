@@ -13,12 +13,26 @@ public enum CouponType {
 
     FIXED_AMOUNT(1) {
         @Override
+        public void validate(int amount, int rate, int discountLimit) {
+            requirePresent("할인 금액", amount);
+            requireAbsent("할인율", rate);
+            requireAbsent("할인 한도", discountLimit);
+        }
+
+        @Override
         OrderAmount applyTo(OrderAmount amount, Coupon coupon, Grade grade) {
             return amount.discount(coupon.getAmount());
         }
     },
 
     RATE(2) {
+        @Override
+        public void validate(int amount, int rate, int discountLimit) {
+            requireAbsent("할인 금액", amount);
+            requirePresent("할인율", rate);
+            requireAbsent("할인 한도", discountLimit);
+        }
+
         @Override
         OrderAmount applyTo(OrderAmount amount, Coupon coupon, Grade grade) {
             return amount.discountRate(coupon.getRate());
@@ -27,12 +41,26 @@ public enum CouponType {
 
     RATE_WITH_LIMIT(4) {
         @Override
+        public void validate(int amount, int rate, int discountLimit) {
+            requireAbsent("할인 금액", amount);
+            requirePresent("할인율", rate);
+            requirePresent("할인 한도", discountLimit);
+        }
+
+        @Override
         OrderAmount applyTo(OrderAmount amount, Coupon coupon, Grade grade) {
             return amount.discountRateUpTo(coupon.getRate(), coupon.getDiscountLimit());
         }
     },
 
     FREE_SHIPPING(3) {
+        @Override
+        public void validate(int amount, int rate, int discountLimit) {
+            requireAbsent("할인 금액", amount);
+            requireAbsent("할인율", rate);
+            requireAbsent("할인 한도", discountLimit);
+        }
+
         @Override
         OrderAmount applyTo(OrderAmount amount, Coupon coupon, Grade grade) {
             if (grade.hasFreeShipping()) {
@@ -52,6 +80,21 @@ public enum CouponType {
     }
 
     abstract OrderAmount applyTo(OrderAmount amount, Coupon coupon, Grade grade);
+
+    /** 이 종류가 쓰지 않는 값이 들어오면 거절한다. */
+    public abstract void validate(int amount, int rate, int discountLimit);
+
+    void requirePresent(String field, int value) {
+        if (value <= 0) {
+            throw new IllegalArgumentException(name() + " 쿠폰은 " + field + "이(가) 있어야 한다: " + value);
+        }
+    }
+
+    void requireAbsent(String field, int value) {
+        if (value != 0) {
+            throw new IllegalArgumentException(name() + " 쿠폰은 " + field + "을(를) 가질 수 없다: " + value);
+        }
+    }
 
     public static CouponType from(int code) {
         return Arrays.stream(values())
