@@ -1,13 +1,16 @@
 package nextstep.order.domain;
 
+import nextstep.common.domain.BusinessRuleException;
 import nextstep.common.domain.Money;
 import nextstep.member.domain.Grade;
+import nextstep.point.domain.PointUsage;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OrderAmountTest {
 
@@ -146,6 +149,79 @@ class OrderAmountTest {
             OrderAmount amount = new OrderAmount(20_000, 23_000, false);
 
             assertThat(amount.withSundayDiscount(WEDNESDAY).payment()).isEqualTo(new Money(23_000));
+        }
+    }
+
+    @Nested
+    class 포인트_사용 {
+
+        @Test
+        void 사용한_포인트만큼_결제_금액에서_뺀다() {
+            OrderAmount amount = new OrderAmount(60_000, 57_000, false);
+
+            assertThat(amount.usePoint(new PointUsage(5_000)).payment()).isEqualTo(new Money(52_000));
+        }
+
+        @Test
+        void 결제_금액과_같은_포인트를_사용하면_0원이다() {
+            OrderAmount amount = new OrderAmount(20_000, 18_000, false);
+
+            assertThat(amount.usePoint(new PointUsage(18_000)).payment()).isEqualTo(Money.ZERO);
+        }
+
+        @Test
+        void 결제_금액보다_많은_포인트를_사용하면_실패한다() {
+            OrderAmount amount = new OrderAmount(20_000, 18_000, false);
+
+            assertThatThrownBy(() -> amount.usePoint(new PointUsage(18_100)))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessage("결제 금액보다 많은 포인트를 사용할 수 없습니다.");
+        }
+
+        @Test
+        void 포인트로_결제한_금액은_적립_대상_금액에서도_빠진다() {
+            OrderAmount amount = new OrderAmount(30_000, 30_000, false);
+
+            // 30,000 + 배송비 3,000 - 포인트 1,000 = 32,000 → 32,000 - 배송비 3,000
+            assertThat(amount.withShippingFee(Grade.NORMAL).usePoint(new PointUsage(1_000)).pointEarnableAmount())
+                    .isEqualTo(new Money(29_000));
+        }
+    }
+
+    @Nested
+    class 포인트_적립_대상_금액 {
+
+        @Test
+        void 배송비가_붙지_않았으면_결제_금액_그대로다() {
+            OrderAmount amount = new OrderAmount(60_000, 57_000, false);
+
+            assertThat(amount.withShippingFee(Grade.GOLD).pointEarnableAmount()).isEqualTo(new Money(57_000));
+        }
+
+        @Test
+        void 배송비가_붙었으면_결제_금액에서_배송비를_뺀다() {
+            OrderAmount amount = new OrderAmount(30_000, 30_000, false);
+
+            // 30,000 + 배송비 3,000 = 33,000 → 33,000 - 3,000
+            assertThat(amount.withShippingFee(Grade.NORMAL).pointEarnableAmount()).isEqualTo(new Money(30_000));
+        }
+
+        @Test
+        void 일요일_할인은_적립_대상_금액에서도_빠진다() {
+            OrderAmount amount = new OrderAmount(20_000, 20_000, false);
+
+            // 20,000 + 배송비 3,000 - 일요일 1,000 = 22,000 → 22,000 - 3,000
+            assertThat(amount.withShippingFee(Grade.NORMAL).withSundayDiscount(SUNDAY).pointEarnableAmount())
+                    .isEqualTo(new Money(19_000));
+        }
+
+        @Test
+        void 결제_금액이_배송비보다_적으면_0원이다() {
+            OrderAmount amount = new OrderAmount(10_000, 0, false);
+
+            // 0 + 배송비 3,000 - 일요일 1,000 = 2,000 → 2,000 - 3,000은 0원보다 작으므로 0원
+            assertThat(amount.withShippingFee(Grade.NORMAL).withSundayDiscount(SUNDAY).pointEarnableAmount())
+                    .isEqualTo(Money.ZERO);
         }
     }
 }

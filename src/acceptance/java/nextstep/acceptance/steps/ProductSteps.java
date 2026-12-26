@@ -21,4 +21,10 @@ public class ProductSteps {
         Integer 조회한_가격 = ProductApi.이름으로_찾는다(이름, "price");
         assertThat(조회한_가격).as("상품 \"" + 이름 + "\"의 가격").isEqualTo(가격);
     }
+
+    @Then("상품 목록에서 {string}의 재고는 {int}개이다")
+    public void 상품_재고(String 이름, int 재고) {
+        Integer 조회한_재고 = ProductApi.이름으로_찾는다(이름, "stock");
+        assertThat(조회한_재고).as("상품 \"" + 이름 + "\"의 재고").isEqualTo(재고);
+    }
 }

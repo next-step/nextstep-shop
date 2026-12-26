@@ -25,4 +25,11 @@
                 splitStatements="false"
                 relativeToChangelogFile="true"/>
     </changeSet>
+
+    <changeSet author="isidore-dev-2627" id="sql/2026_12_26_create_member_point_table.sql">
+        <sqlFile
+                path="sql/2026_12_26_create_member_point_table.sql"
+                splitStatements="false"
+                relativeToChangelogFile="true"/>
+    </changeSet>
 </databaseChangeLog>

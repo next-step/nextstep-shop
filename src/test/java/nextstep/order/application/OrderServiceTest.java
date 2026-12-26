@@ -5,6 +5,7 @@ import nextstep.coupon.domain.Coupon;
 import nextstep.fake.FakeCouponRepository;
 import nextstep.fake.FakeMailGateway;
 import nextstep.fake.FakeMailGateway.Mail;
+import nextstep.fake.FakeMemberPointRepository;
 import nextstep.fake.FakeMemberRepository;
 import nextstep.fake.FakePaymentGateway;
 import nextstep.fake.FakePaymentGateway.Payment;
@@ -46,7 +47,8 @@ class OrderServiceTest {
 
     private OrderService orderServiceOn(LocalDate date) {
         Clock clock = Clock.fixed(date.atStartOfDay(ZONE).toInstant(), ZONE);
-        return new OrderService(memberRepository, productRepository, couponRepository, paymentGateway, mailGateway, clock);
+        return new OrderService(memberRepository, productRepository, couponRepository, new FakeMemberPointRepository(),
+                paymentGateway, mailGateway, clock);
     }
 
     private final OrderService orderService = orderServiceOn(WEDNESDAY);
