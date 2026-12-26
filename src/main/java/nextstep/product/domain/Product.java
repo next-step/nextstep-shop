@@ -27,6 +27,9 @@ public class Product {
     private int stock;
 
     public Product(String name, int price, int stock) {
+        requireName(name);
+        requireNotNegative(price, "상품 가격은 0원 이상이어야 합니다.");
+        requireNotNegative(stock, "상품 재고는 0개 이상이어야 합니다.");
         this.name = name;
         this.price = price;
         this.stock = stock;
@@ -48,5 +51,17 @@ public class Product {
     public void decreaseStock(Quantity quantity) {
         checkStock(quantity);
         this.stock -= quantity.count();
+    }
+
+    private static void requireName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new BusinessRuleException("상품 이름은 비어 있을 수 없습니다.");
+        }
+    }
+
+    private static void requireNotNegative(int value, String message) {
+        if (value < 0) {
+            throw new BusinessRuleException(message);
+        }
     }
 }

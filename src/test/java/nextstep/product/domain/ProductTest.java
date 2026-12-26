@@ -1,7 +1,7 @@
 package nextstep.product.domain;
 
-import nextstep.common.domain.Money;
 import nextstep.common.domain.BusinessRuleException;
+import nextstep.common.domain.Money;
 import org.junit.jupiter.api.Test;
 
 import static nextstep.fixture.ProductBuilder.aProduct;
@@ -10,6 +10,35 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ProductTest {
+
+    @Test
+    void 이름이_없거나_비어_있으면_만들_수_없다() {
+        assertThatThrownBy(() -> new Product(null, 10_000, 1))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("상품 이름은 비어 있을 수 없습니다.");
+        assertThatThrownBy(() -> new Product(" ", 10_000, 1))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("상품 이름은 비어 있을 수 없습니다.");
+    }
+
+    @Test
+    void 가격이_음수면_만들_수_없다() {
+        assertThatThrownBy(() -> new Product("셔츠", -1, 1))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("상품 가격은 0원 이상이어야 합니다.");
+    }
+
+    @Test
+    void 재고가_음수면_만들_수_없다() {
+        assertThatThrownBy(() -> new Product("셔츠", 10_000, -1))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("상품 재고는 0개 이상이어야 합니다.");
+    }
+
+    @Test
+    void 가격과_재고가_0이어도_만들_수_있다() {
+        assertThatCode(() -> new Product("사은품", 0, 0)).doesNotThrowAnyException();
+    }
 
     @Test
     void 재고가_수량보다_적으면_재고_부족_예외가_난다() {
