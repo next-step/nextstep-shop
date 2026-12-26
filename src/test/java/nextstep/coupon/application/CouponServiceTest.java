@@ -1,6 +1,7 @@
 package nextstep.coupon.application;
 
 import nextstep.common.domain.BusinessRuleException;
+import nextstep.common.domain.NotFoundException;
 import nextstep.coupon.domain.Coupon;
 import nextstep.coupon.domain.FixedAmountCouponPolicy;
 import nextstep.coupon.domain.NoEffectCouponPolicy;
@@ -31,6 +32,34 @@ class CouponServiceTest {
     void 없는_쿠폰_코드면_거절한다() {
         assertThatThrownBy(() -> couponService.findPolicy("NONE"))
                 .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("존재하지 않는 쿠폰입니다: NONE");
+    }
+
+    @Test
+    void 쿠폰을_등록하면_코드를_돌려준다() {
+        assertThat(couponService.register("WELCOME", 1, 3_000, 0, 0)).isEqualTo("WELCOME");
+    }
+
+    @Test
+    void 이미_있는_코드로_등록하면_거절한다() {
+        couponService.register("WELCOME", 1, 3_000, 0, 0);
+
+        assertThatThrownBy(() -> couponService.register("WELCOME", 2, 0, 10, 0))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("이미 있는 쿠폰 코드입니다: WELCOME");
+    }
+
+    @Test
+    void 알_수_없는_종류로_등록하면_거절한다() {
+        assertThatThrownBy(() -> couponService.register("ETC", 9, 0, 0, 0))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("알 수 없는 쿠폰 종류입니다: 9");
+    }
+
+    @Test
+    void 없는_코드로_조회하면_찾을_수_없다() {
+        assertThatThrownBy(() -> couponService.find("NONE"))
+                .isInstanceOf(NotFoundException.class)
                 .hasMessage("존재하지 않는 쿠폰입니다: NONE");
     }
 }

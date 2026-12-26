@@ -25,6 +25,11 @@ public final class CouponPolicyFactory {
         this.creators = Map.copyOf(creators);
     }
 
+    /** 이 팩토리가 아는 쿠폰 종류인지. */
+    public boolean supports(int type) {
+        return creators.containsKey(type);
+    }
+
     /** 쿠폰이 null이면 NullPointerException이 난다. */
     public CouponPolicy create(Coupon coupon) {
         Function<Coupon, CouponPolicy> creator = creators.getOrDefault(coupon.getType(), NO_EFFECT);

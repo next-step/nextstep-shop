@@ -36,6 +36,7 @@ public class Coupon {
     }
 
     public Coupon(String code, int type, int amount, int rate, int maxDiscount) {
+        requireCode(code);
         requireNotNegative(amount, "쿠폰 할인 금액은 0원 이상이어야 합니다.");
         requireNotNegative(rate, "쿠폰 할인율은 0% 이상이어야 합니다.");
         requireNotNegative(maxDiscount, "쿠폰 할인 한도는 0원 이상이어야 합니다.");
@@ -45,6 +46,12 @@ public class Coupon {
         this.amount = amount;
         this.rate = rate;
         this.maxDiscount = maxDiscount;
+    }
+
+    private static void requireCode(String code) {
+        if (code == null || code.isBlank()) {
+            throw new BusinessRuleException("쿠폰 코드는 비어 있을 수 없습니다.");
+        }
     }
 
     private static void requireNotNegative(int value, String message) {

@@ -39,6 +39,14 @@ public final class CouponApi {
         return 등록한다(Map.of("code", 코드, "type", 무료_배송, "amount", 0, "rate", 0));
     }
 
+    public static ExtractableResponse<Response> 종류로_등록한다(String 코드, int 종류) {
+        return 등록한다(Map.of("code", 코드, "type", 종류, "amount", 0, "rate", 0));
+    }
+
+    public static ExtractableResponse<Response> 코드_없이_정액_쿠폰을_등록한다(int 할인_금액) {
+        return 등록한다(Map.of("type", 정액, "amount", 할인_금액, "rate", 0));
+    }
+
     public static ExtractableResponse<Response> 조회한다(String 코드) {
         return given()
                 .when().get("/coupons/{code}", 코드)

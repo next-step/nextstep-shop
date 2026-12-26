@@ -10,6 +10,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CouponTest {
 
     @Test
+    void 쿠폰_코드가_없거나_비어_있으면_만들_수_없다() {
+        assertThatThrownBy(() -> new Coupon(null, 1, 1_000, 0))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("쿠폰 코드는 비어 있을 수 없습니다.");
+        assertThatThrownBy(() -> new Coupon(" ", 1, 1_000, 0))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("쿠폰 코드는 비어 있을 수 없습니다.");
+    }
+
+    @Test
     void 할인_금액이_음수이면_만들_수_없다() {
         assertThatThrownBy(() -> new Coupon("MINUS", 1, -1, 0))
                 .isInstanceOf(BusinessRuleException.class)
