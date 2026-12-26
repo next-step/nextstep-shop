@@ -18,7 +18,7 @@ class OrderAmountTest {
 
     @Test
     void 정액_쿠폰만큼_뺀다() {
-        OrderAmount amount = new OrderAmount(60_000, Grade.NORMAL).minus(5_000);
+        OrderAmount amount = new OrderAmount(60_000, Grade.NORMAL).discount(5_000);
 
         assertThat(amount.payment()).isEqualTo(55_000);
     }
@@ -82,10 +82,38 @@ class OrderAmountTest {
     }
 
     @Test
+    void 쿠폰_할인은_결제_금액보다_많이_깎지_못한다() {
+        OrderAmount amount = new OrderAmount(10_000, Grade.VIP);
+
+        assertThat(amount.discount(20_000).payment()).isEqualTo(0);
+    }
+
+    @Test
+    void 정률_할인이_100퍼센트를_넘어도_0원까지만_깎인다() {
+        OrderAmount amount = new OrderAmount(10_000, Grade.NORMAL);
+
+        assertThat(amount.discountRate(150).payment()).isEqualTo(0);
+    }
+
+    @Test
+    void 결제_금액이_0원이_되어도_배송비는_붙는다() {
+        OrderAmount amount = new OrderAmount(10_000, Grade.NORMAL).discount(20_000);
+
+        assertThat(amount.addShippingFee(Grade.NORMAL).payment()).isEqualTo(3_000);
+    }
+
+    @Test
+    void 일요일_할인으로도_0원_밑으로_내려가지_않는다() {
+        OrderAmount amount = new OrderAmount(500, Grade.VIP);
+
+        assertThat(amount.applySundayDiscount(LocalDate.of(2026, 6, 21)).payment()).isEqualTo(0);
+    }
+
+    @Test
     void 금액을_바꾸면_새_금액이_나오고_원래_것은_그대로다() {
         OrderAmount amount = new OrderAmount(60_000, Grade.NORMAL);
 
-        amount.minus(5_000);
+        amount.discount(5_000);
 
         assertThat(amount.payment()).isEqualTo(60_000);
     }

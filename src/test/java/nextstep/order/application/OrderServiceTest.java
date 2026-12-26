@@ -115,10 +115,11 @@ class OrderServiceTest {
         }
 
         @Test
-        void 주문_금액보다_큰_쿠폰을_쓰면_결제_금액이_음수가_된다() {
-            // 1,000 → 쿠폰 -4,000 → 배송비 -1,000
+        void 주문_금액보다_큰_쿠폰을_써도_0원까지만_깎인다() {
+            // 3단계에서 고친 버그. 전에는 1,000 → -4,000 → 배송비 -1,000 이었다
+            // 지금은 1,000 → 0 → 배송비 3,000
             쿠폰을_둔다(aCoupon().code("BIG").fixedAmount(5_000).build());
-            assertThat(주문한다(Grade.NORMAL, 1_000, "BIG")).isEqualTo(-1_000);
+            assertThat(주문한다(Grade.NORMAL, 1_000, "BIG")).isEqualTo(3_000);
         }
     }
 
@@ -179,12 +180,14 @@ class OrderServiceTest {
         }
 
         @Test
-        void 배송비_뒤에_빠지므로_결제_금액이_음수가_될_수_있다() {
+        void 배송비_뒤에_빠지지만_0원_밑으로_내려가지_않는다() {
+            // 3단계에서 고친 버그. 전에는 -2,000 이었다
+            // 지금은 1,000 → 0 → 배송비 3,000 → 일요일 2,000
             쿠폰을_둔다(aCoupon().code("BIG").fixedAmount(5_000).build());
             Member member = 회원을_둔다(Grade.NORMAL);
             Product product = 상품을_둔다(1_000, 10);
             assertThat(주문_서비스(일요일).order(member.getId(), List.of(product.getId()), List.of(1), "BIG"))
-                    .isEqualTo(-2_000);
+                    .isEqualTo(2_000);
         }
     }
 

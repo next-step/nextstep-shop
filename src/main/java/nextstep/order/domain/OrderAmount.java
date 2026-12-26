@@ -31,12 +31,13 @@ public class OrderAmount {
         this.freeShipping = freeShipping;
     }
 
-    public OrderAmount minus(int money) {
-        return new OrderAmount(productTotal, payment - money, freeShipping);
+    /** 할인한다. 결제 금액은 0원보다 작아지지 않으므로 남은 금액까지만 깎인다. */
+    public OrderAmount discount(int money) {
+        return new OrderAmount(productTotal, Math.max(0, payment - money), freeShipping);
     }
 
     public OrderAmount discountRate(int rate) {
-        return minus(payment * rate / 100);
+        return discount(payment * rate / 100);
     }
 
     /** 할인 전 상품 금액이 기준 이상이면 배송비를 면제한다. */
@@ -56,7 +57,7 @@ public class OrderAmount {
         if (orderDate.getDayOfWeek() != DayOfWeek.SUNDAY) {
             return this;
         }
-        return minus(SUNDAY_DISCOUNT);
+        return discount(SUNDAY_DISCOUNT);
     }
 
     public int payment() {

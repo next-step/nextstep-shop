@@ -14,7 +14,7 @@ public enum CouponType {
     FIXED_AMOUNT(1) {
         @Override
         OrderAmount applyTo(OrderAmount amount, Coupon coupon, Grade grade) {
-            return amount.minus(coupon.getAmount());
+            return amount.discount(coupon.getAmount());
         }
     },
 
