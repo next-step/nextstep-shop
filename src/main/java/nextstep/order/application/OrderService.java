@@ -1,6 +1,7 @@
 package nextstep.order.application;
 
 import lombok.RequiredArgsConstructor;
+import nextstep.common.domain.Money;
 import nextstep.coupon.application.CouponService;
 import nextstep.coupon.domain.CouponPolicy;
 import nextstep.member.application.MemberService;
@@ -35,11 +36,11 @@ public class OrderService {
         CouponPolicy couponPolicy = couponService.findPolicy(couponCode);
 
         Order order = new Order(member.getGrade(), products.totalPrice(), couponPolicy);
-        int total = order.calculateTotal(LocalDate.now(clock));
+        Money total = order.calculateTotal(LocalDate.now(clock));
 
-        paymentGateway.pay(member.getCardNo(), total);
+        paymentGateway.pay(member.getCardNo(), total.won());
         productService.decreaseStocks(products);
-        notificationGateway.send(member.getEmail(), "주문 완료: " + total);
-        return total;
+        notificationGateway.send(member.getEmail(), "주문 완료: " + total.won());
+        return total.won();
     }
 }

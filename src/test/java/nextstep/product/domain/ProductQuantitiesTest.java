@@ -1,5 +1,6 @@
 package nextstep.product.domain;
 
+import nextstep.common.domain.Money;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,7 +18,7 @@ class ProductQuantitiesTest {
                 new ProductQuantity(new Product("마우스", 15_000, 5), 1)
         ));
 
-        assertThat(lines.totalPrice()).isEqualTo(75_000);
+        assertThat(lines.totalPrice()).isEqualTo(new Money(75_000));
     }
 
     @Test
@@ -66,7 +67,7 @@ class ProductQuantitiesTest {
         ));
 
         lines.checkStocks();
-        assertThat(lines.totalPrice()).isEqualTo(40_000);
+        assertThat(lines.totalPrice()).isEqualTo(new Money(40_000));
 
         lines.decreaseStocks();
         assertThat(keyboard.getStock()).isEqualTo(-1);

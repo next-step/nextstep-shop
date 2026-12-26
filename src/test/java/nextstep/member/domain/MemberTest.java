@@ -1,5 +1,6 @@
 package nextstep.member.domain;
 
+import nextstep.common.domain.Money;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,7 +35,7 @@ class MemberTest {
         Member member = Member.join("철수");
         member.changeGrade(Grade.GOLD);
 
-        assertThat(member.applyGradeDiscount(60_000)).isEqualTo(57_000);
+        assertThat(member.applyGradeDiscount(new Money(60_000))).isEqualTo(new Money(57_000));
     }
 
     @Test
@@ -42,14 +43,14 @@ class MemberTest {
         Member member = Member.join("철수");
         member.changeGrade(Grade.VIP);
 
-        assertThat(member.applyGradeDiscount(60_000)).isEqualTo(54_000);
+        assertThat(member.applyGradeDiscount(new Money(60_000))).isEqualTo(new Money(54_000));
     }
 
     @Test
     void 일반_회원은_등급_할인을_받지_않는다() {
         Member member = Member.join("철수");
 
-        assertThat(member.applyGradeDiscount(60_000)).isEqualTo(60_000);
+        assertThat(member.applyGradeDiscount(new Money(60_000))).isEqualTo(new Money(60_000));
     }
 
     @Test

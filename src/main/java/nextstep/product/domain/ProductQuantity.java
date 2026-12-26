@@ -1,5 +1,7 @@
 package nextstep.product.domain;
 
+import nextstep.common.domain.Money;
+
 /** 상품과 수량 한 쌍. */
 public record ProductQuantity(Product product, int quantity) {
 
@@ -7,7 +9,7 @@ public record ProductQuantity(Product product, int quantity) {
         product.checkStock(quantity);
     }
 
-    public int price() {
+    public Money price() {
         return product.calculatePrice(quantity);
     }
 

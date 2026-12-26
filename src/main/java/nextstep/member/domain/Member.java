@@ -1,5 +1,7 @@
 package nextstep.member.domain;
 
+import nextstep.common.domain.Money;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -45,7 +47,7 @@ public class Member {
     }
 
     /** 회원 등급에 따른 할인 금액을 적용한다. */
-    public int applyGradeDiscount(int amount) {
+    public Money applyGradeDiscount(Money amount) {
         return grade.applyDiscount(amount);
     }
 

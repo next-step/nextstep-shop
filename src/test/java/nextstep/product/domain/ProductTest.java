@@ -1,5 +1,6 @@
 package nextstep.product.domain;
 
+import nextstep.common.domain.Money;
 import org.junit.jupiter.api.Test;
 
 import static nextstep.fixture.ProductBuilder.aProduct;
@@ -29,7 +30,7 @@ class ProductTest {
     void 금액은_단가에_수량을_곱한_값이다() {
         Product product = aProduct().price(10_000).build();
 
-        assertThat(product.calculatePrice(3)).isEqualTo(30_000);
+        assertThat(product.calculatePrice(3)).isEqualTo(new Money(30_000));
     }
 
     @Test

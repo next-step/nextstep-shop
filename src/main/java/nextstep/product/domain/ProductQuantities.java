@@ -1,5 +1,7 @@
 package nextstep.product.domain;
 
+import nextstep.common.domain.Money;
+
 import java.util.List;
 
 /** 상품과 수량 묶음 일급 컬렉션. 입력 순서를 유지하며 재고 확인, 금액 합계, 재고 차감을 맡는다. */
@@ -19,10 +21,10 @@ public final class ProductQuantities {
     }
 
     /** 가격 × 수량의 합. */
-    public int totalPrice() {
+    public Money totalPrice() {
         return quantities.stream()
-                .mapToInt(ProductQuantity::price)
-                .sum();
+                .map(ProductQuantity::price)
+                .reduce(Money.ZERO, Money::plus);
     }
 
     public void decreaseStocks() {

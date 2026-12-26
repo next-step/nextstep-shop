@@ -1,5 +1,6 @@
 package nextstep.product.application;
 
+import nextstep.common.domain.Money;
 import nextstep.fake.FakeProductRepository;
 import nextstep.product.domain.Product;
 import nextstep.product.domain.ProductQuantities;
@@ -21,7 +22,7 @@ class ProductServiceTest {
 
         ProductQuantities products = productService.findQuantities(List.of(keyboard.getId(), mouse.getId()), List.of(2, 1));
 
-        assertThat(products.totalPrice()).isEqualTo(75_000);
+        assertThat(products.totalPrice()).isEqualTo(new Money(75_000));
     }
 
     @Test

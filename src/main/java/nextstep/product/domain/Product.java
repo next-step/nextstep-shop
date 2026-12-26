@@ -3,6 +3,7 @@ package nextstep.product.domain;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import nextstep.common.domain.Money;
 
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
@@ -36,8 +37,8 @@ public class Product {
     }
 
     /** 단가에 수량을 곱한 금액을 돌려준다. */
-    public int calculatePrice(int quantity) {
-        return price * quantity;
+    public Money calculatePrice(int quantity) {
+        return new Money(price).times(quantity);
     }
 
     /** 재고를 차감한다. 차감 결과가 음수여도 막지 않는다. */
