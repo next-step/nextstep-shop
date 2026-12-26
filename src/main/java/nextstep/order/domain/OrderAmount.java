@@ -21,14 +21,14 @@ public class OrderAmount {
     private final int payment;
     private final boolean freeShipping;
 
+    public OrderAmount(int productTotal, Grade grade) {
+        this(productTotal, grade.discount(productTotal), false);
+    }
+
     private OrderAmount(int productTotal, int payment, boolean freeShipping) {
         this.productTotal = productTotal;
         this.payment = payment;
         this.freeShipping = freeShipping;
-    }
-
-    public static OrderAmount of(int productTotal, Grade grade) {
-        return new OrderAmount(productTotal, grade.discount(productTotal), false);
     }
 
     public OrderAmount minus(int money) {

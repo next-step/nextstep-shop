@@ -13,7 +13,7 @@ class CouponTest {
 
     @Test
     void 정액_쿠폰은_할인_금액만큼_뺀다() {
-        OrderAmount amount = OrderAmount.of(60_000, Grade.NORMAL);
+        OrderAmount amount = new OrderAmount(60_000, Grade.NORMAL);
 
         OrderAmount discounted = aCoupon().fixedAmount(5_000).build().applyTo(amount, Grade.NORMAL);
 
@@ -23,7 +23,7 @@ class CouponTest {
     @Test
     void 정률_쿠폰은_지금까지_할인된_금액의_비율만큼_뺀다() {
         // 100,000 → 등급 95,000 → 그 10% 인 9,500 을 뺀다
-        OrderAmount amount = OrderAmount.of(100_000, Grade.GOLD);
+        OrderAmount amount = new OrderAmount(100_000, Grade.GOLD);
 
         OrderAmount discounted = aCoupon().rate(10).build().applyTo(amount, Grade.GOLD);
 
@@ -32,7 +32,7 @@ class CouponTest {
 
     @Test
     void 무료_배송_쿠폰은_상품_금액이_1만원_이상이면_배송비를_없앤다() {
-        OrderAmount amount = OrderAmount.of(10_000, Grade.NORMAL);
+        OrderAmount amount = new OrderAmount(10_000, Grade.NORMAL);
 
         OrderAmount discounted = aCoupon().freeShipping().build().applyTo(amount, Grade.NORMAL);
 
@@ -41,7 +41,7 @@ class CouponTest {
 
     @Test
     void 무료_배송_쿠폰은_상품_금액이_1만원_미만이면_배송비를_못_없앤다() {
-        OrderAmount amount = OrderAmount.of(9_999, Grade.NORMAL);
+        OrderAmount amount = new OrderAmount(9_999, Grade.NORMAL);
 
         OrderAmount discounted = aCoupon().freeShipping().build().applyTo(amount, Grade.NORMAL);
 
@@ -50,7 +50,7 @@ class CouponTest {
 
     @Test
     void 이미_배송비가_무료인_등급은_무료_배송_쿠폰을_쓸_수_없다() {
-        OrderAmount amount = OrderAmount.of(10_000, Grade.VIP);
+        OrderAmount amount = new OrderAmount(10_000, Grade.VIP);
 
         assertThatThrownBy(() -> aCoupon().freeShipping().build().applyTo(amount, Grade.VIP))
                 .isInstanceOf(BusinessRuleException.class)

@@ -17,7 +17,7 @@ class OrderLinesTest {
     private final Map<Long, Product> 상품들 = Map.of(1L, 코트, 2L, 양말);
 
     private OrderLines 주문_항목(List<Long> 상품_ids, List<Integer> 수량들) {
-        return OrderLines.of(상품_ids, 수량들, 상품들::get);
+        return new OrderLines(상품_ids, 수량들, 상품들::get);
     }
 
     @Test
