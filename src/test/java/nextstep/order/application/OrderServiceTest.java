@@ -25,10 +25,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * 레거시 OrderService 의 현재 동작을 고정하는 특성 테스트.
+ * 주문 금액 계산의 동작을 고정하는 테스트. 2단계 리팩터링의 안전망으로 시작했다.
  *
- * <p>이상해 보이는 기대값도 지금은 정답이다. 리팩터링이 끝날 때까지 기대값을 고치지 않는다.
- * 기대값을 고치고 싶어지면 동작을 바꿨다는 뜻이다.
+ * <p>기대값은 함부로 고치지 않는다. 고치고 싶어지면 동작을 바꿨다는 뜻이므로,
+ * 요구사항이 바뀌었는지 먼저 확인한다.
+ *
+ * <p>3단계에서 결제 금액이 음수가 되는 것이 버그로 확정되어 기대값 두 개를 고쳤다.
+ * 해당 테스트에는 무엇이 어떻게 바뀌었는지 주석을 달아 두었다.
  */
 class OrderServiceTest {
 
@@ -115,10 +118,11 @@ class OrderServiceTest {
         }
 
         @Test
-        void 주문_금액보다_큰_쿠폰을_쓰면_결제_금액이_음수가_된다() {
-            // 1,000 → 쿠폰 -4,000 → 배송비 -1,000
+        void 주문_금액보다_큰_쿠폰을_써도_0원까지만_깎인다() {
+            // 3단계에서 고친 버그. 전에는 1,000 → -4,000 → 배송비 -1,000 이었다
+            // 지금은 1,000 → 0 → 배송비 3,000
             쿠폰을_둔다(aCoupon().code("BIG").fixedAmount(5_000).build());
-            assertThat(주문한다(Grade.NORMAL, 1_000, "BIG")).isEqualTo(-1_000);
+            assertThat(주문한다(Grade.NORMAL, 1_000, "BIG")).isEqualTo(3_000);
         }
     }
 
@@ -179,12 +183,14 @@ class OrderServiceTest {
         }
 
         @Test
-        void 배송비_뒤에_빠지므로_결제_금액이_음수가_될_수_있다() {
+        void 배송비_뒤에_빠지지만_0원_밑으로_내려가지_않는다() {
+            // 3단계에서 고친 버그. 전에는 -2,000 이었다
+            // 지금은 1,000 → 0 → 배송비 3,000 → 일요일 2,000
             쿠폰을_둔다(aCoupon().code("BIG").fixedAmount(5_000).build());
             Member member = 회원을_둔다(Grade.NORMAL);
             Product product = 상품을_둔다(1_000, 10);
             assertThat(주문_서비스(일요일).order(member.getId(), List.of(product.getId()), List.of(1), "BIG"))
-                    .isEqualTo(-2_000);
+                    .isEqualTo(2_000);
         }
     }
 

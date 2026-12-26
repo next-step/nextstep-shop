@@ -31,10 +31,10 @@ public class OrderService {
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
-        OrderLines lines = OrderLines.of(productIds, quantities, productRepository::findById);
+        OrderLines lines = new OrderLines(productIds, quantities, productRepository::findById);
         lines.validateStock();
 
-        OrderAmount amount = OrderAmount.of(lines.total(), member.getGrade());
+        OrderAmount amount = new OrderAmount(lines.total(), member.getGrade());
         amount = applyCoupon(amount, couponCode, member.getGrade());
         amount = amount.addShippingFee(member.getGrade());
         amount = amount.applySundayDiscount(LocalDate.now(clock));

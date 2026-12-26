@@ -17,6 +17,7 @@ public class CouponBuilder {
     private CouponType type = CouponType.FIXED_AMOUNT;
     private int amount = 1_000;
     private int rate = 0;
+    private int discountLimit = 0;
 
     public static CouponBuilder aCoupon() {
         return new CouponBuilder();
@@ -41,6 +42,14 @@ public class CouponBuilder {
         return this;
     }
 
+    public CouponBuilder rateUpTo(int rate, int discountLimit) {
+        this.type = CouponType.RATE_WITH_LIMIT;
+        this.rate = rate;
+        this.amount = 0;
+        this.discountLimit = discountLimit;
+        return this;
+    }
+
     public CouponBuilder freeShipping() {
         this.type = CouponType.FREE_SHIPPING;
         this.amount = 0;
@@ -49,6 +58,6 @@ public class CouponBuilder {
     }
 
     public Coupon build() {
-        return new Coupon(code, type, amount, rate);
+        return new Coupon(code, type, amount, rate, discountLimit);
     }
 }

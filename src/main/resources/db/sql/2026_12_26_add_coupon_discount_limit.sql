@@ -1,0 +1,1 @@
+ALTER TABLE coupon ADD COLUMN discount_limit INTEGER NOT NULL DEFAULT 0;

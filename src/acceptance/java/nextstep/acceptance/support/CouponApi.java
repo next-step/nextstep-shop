@@ -14,6 +14,7 @@ public final class CouponApi {
     private static final int 정액 = 1;
     private static final int 정률 = 2;
     private static final int 무료_배송 = 3;
+    private static final int 한도_정률 = 4;
 
     private CouponApi() {
     }
@@ -26,8 +27,18 @@ public final class CouponApi {
         return 등록한다(Map.of("code", 코드, "type", 정률, "amount", 0, "rate", 할인율));
     }
 
+    public static ExtractableResponse<Response> 한도_정률_쿠폰을_등록한다(String 코드, int 할인율, int 한도) {
+        return 등록한다(Map.of("code", 코드, "type", 한도_정률, "amount", 0, "rate", 할인율,
+                "discountLimit", 한도));
+    }
+
     public static ExtractableResponse<Response> 무료_배송_쿠폰을_등록한다(String 코드) {
         return 등록한다(Map.of("code", 코드, "type", 무료_배송, "amount", 0, "rate", 0));
+    }
+
+    /** 종류에 맞지 않는 값을 넣어 등록을 시도한다. */
+    public static ExtractableResponse<Response> 등록을_시도한다(String 코드, int 종류, int 금액, int 할인율) {
+        return 등록한다(Map.of("code", 코드, "type", 종류, "amount", 금액, "rate", 할인율));
     }
 
     public static ExtractableResponse<Response> 조회한다(String 코드) {

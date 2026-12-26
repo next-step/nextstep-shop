@@ -11,18 +11,23 @@ public class OrderLines {
 
     private final List<OrderLine> lines;
 
+    public OrderLines(List<Long> productIds, List<Integer> quantities, LongFunction<Product> finder) {
+        this(toLines(productIds, quantities, finder));
+    }
+
     private OrderLines(List<OrderLine> lines) {
         this.lines = lines;
     }
 
-    public static OrderLines of(List<Long> productIds, List<Integer> quantities, LongFunction<Product> finder) {
+    private static List<OrderLine> toLines(List<Long> productIds, List<Integer> quantities,
+                                           LongFunction<Product> finder) {
         if (productIds.size() != quantities.size()) {
             throw new IllegalArgumentException(
                     "상품과 수량의 개수가 다르다: " + productIds.size() + ", " + quantities.size());
         }
-        return new OrderLines(IntStream.range(0, productIds.size())
+        return IntStream.range(0, productIds.size())
                 .mapToObj(i -> new OrderLine(finder.apply(productIds.get(i)), quantities.get(i)))
-                .toList());
+                .toList();
     }
 
     public int total() {
