@@ -7,6 +7,7 @@ import nextstep.product.domain.Product;
 import nextstep.product.domain.ProductQuantities;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,11 +48,32 @@ class ProductServiceTest {
     }
 
     @Test
-    void 상품_목록이나_수량_목록이_없으면_거절한다() {
+    void 상품_목록이_없거나_비어_있으면_거절한다() {
         assertThatThrownBy(() -> productService.findQuantities(null, List.of(1)))
-                .isExactlyInstanceOf(BusinessRuleException.class);
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("주문할 상품이 없습니다.");
+        assertThatThrownBy(() -> productService.findQuantities(List.of(), List.of()))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("주문할 상품이 없습니다.");
+    }
+
+    @Test
+    void 수량_목록이_없으면_거절한다() {
         assertThatThrownBy(() -> productService.findQuantities(List.of(1L), null))
-                .isExactlyInstanceOf(BusinessRuleException.class);
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("상품과 수량의 개수가 같아야 합니다.");
+    }
+
+    @Test
+    void 상품_ID나_수량에_빈_값이_있으면_거절한다() {
+        Product keyboard = productRepository.save(new Product("키보드", 30_000, 10));
+
+        assertThatThrownBy(() -> productService.findQuantities(Arrays.asList(keyboard.getId(), null), List.of(1, 1)))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("상품 ID와 수량은 비어 있을 수 없습니다.");
+        assertThatThrownBy(() -> productService.findQuantities(List.of(keyboard.getId()), Arrays.asList((Integer) null)))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("상품 ID와 수량은 비어 있을 수 없습니다.");
     }
 
     @Test

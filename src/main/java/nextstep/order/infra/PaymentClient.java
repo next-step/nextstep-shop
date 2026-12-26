@@ -1,6 +1,7 @@
 package nextstep.order.infra;
 
 import lombok.extern.slf4j.Slf4j;
+import nextstep.common.log.Masking;
 import nextstep.order.application.PaymentGateway;
 import org.springframework.stereotype.Component;
 
@@ -11,6 +12,6 @@ public class PaymentClient implements PaymentGateway {
 
     @Override
     public void pay(String cardNo, int amount) {
-        log.info("[결제] 카드번호={}, 금액={}", cardNo, amount);
+        log.info("[결제] 카드번호={}, 금액={}", Masking.cardNo(cardNo), amount);
     }
 }

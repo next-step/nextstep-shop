@@ -41,7 +41,7 @@ class ProductQuantitiesTest {
 
         assertThatThrownBy(lines::checkStocks)
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("재고 부족");
+                .hasMessage("재고가 부족합니다.");
     }
 
     @Test

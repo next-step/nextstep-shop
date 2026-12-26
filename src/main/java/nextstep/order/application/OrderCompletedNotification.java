@@ -2,6 +2,7 @@ package nextstep.order.application;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import nextstep.common.log.Masking;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -19,7 +20,7 @@ public class OrderCompletedNotification {
         try {
             notificationGateway.send(event.email(), "주문 완료: " + event.total());
         } catch (RuntimeException e) {
-            log.warn("주문 완료 메일 발송에 실패했습니다. 받는사람={}", event.email(), e);
+            log.warn("주문 완료 메일 발송에 실패했습니다. 받는사람={}", Masking.email(event.email()), e);
         }
     }
 }

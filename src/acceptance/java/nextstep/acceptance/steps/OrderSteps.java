@@ -51,6 +51,11 @@ public class OrderSteps {
         주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of(상품_id), List.of(), null);
     }
 
+    @When("회원 {string}(이)(가) 상품 없이 주문한다")
+    public void 상품_없이_주문한다(String 회원_이름) {
+        주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of(), List.of(), null);
+    }
+
     @When("회원 {string}(이)(가) 없는 상품 {int}번을 {int}개 주문한다")
     public void 없는_상품을_주문한다(String 회원_이름, int 상품_번호, int 수량) {
         주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of((long) 상품_번호), List.of(수량), null);

@@ -17,7 +17,7 @@ class ProductTest {
 
         assertThatThrownBy(() -> product.checkStock(new Quantity(2)))
                 .isExactlyInstanceOf(BusinessRuleException.class)
-                .hasMessage("재고 부족");
+                .hasMessage("재고가 부족합니다.");
     }
 
     @Test
@@ -51,7 +51,7 @@ class ProductTest {
 
         assertThatThrownBy(() -> product.decreaseStock(new Quantity(3)))
                 .isExactlyInstanceOf(BusinessRuleException.class)
-                .hasMessage("재고 부족");
+                .hasMessage("재고가 부족합니다.");
         assertThat(product.getStock()).isEqualTo(2);
     }
 }

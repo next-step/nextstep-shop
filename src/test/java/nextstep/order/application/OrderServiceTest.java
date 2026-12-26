@@ -68,7 +68,7 @@ class OrderServiceTest {
 
         assertThatThrownBy(() -> 주문한다(orderService, member, shirt, 2, null))
                 .isExactlyInstanceOf(BusinessRuleException.class)
-                .hasMessage("재고 부족");
+                .hasMessage("재고가 부족합니다.");
 
         assertThat(paymentGateway.payments()).isEmpty();
         assertThat(notificationGateway.notifications()).isEmpty();
@@ -123,7 +123,7 @@ class OrderServiceTest {
         assertThatThrownBy(() -> orderService.order(
                 member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 2), null))
                 .isExactlyInstanceOf(BusinessRuleException.class)
-                .hasMessage("재고 부족");
+                .hasMessage("재고가 부족합니다.");
 
         assertThat(재고(shirt)).isEqualTo(10);
         assertThat(재고(coat)).isEqualTo(1);

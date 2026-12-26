@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeSet;
 
 @Service
@@ -37,7 +38,7 @@ public class ProductService {
      */
     @Transactional
     public ProductQuantities findQuantities(List<Long> productIds, List<Integer> quantities) {
-        checkSameSize(productIds, quantities);
+        checkInput(productIds, quantities);
         Map<Long, Product> products = lockInIdOrder(productIds);
         List<ProductQuantity> productQuantities = new ArrayList<>(productIds.size());
         for (int i = 0; i < productIds.size(); i++) {
@@ -46,9 +47,28 @@ public class ProductService {
         return new ProductQuantities(productQuantities);
     }
 
+    private void checkInput(List<Long> productIds, List<Integer> quantities) {
+        checkNotEmpty(productIds);
+        checkSameSize(productIds, quantities);
+        checkNoNullElement(productIds, quantities);
+    }
+
+    private void checkNotEmpty(List<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            throw new BusinessRuleException("주문할 상품이 없습니다.");
+        }
+    }
+
     private void checkSameSize(List<Long> productIds, List<Integer> quantities) {
-        if (productIds == null || quantities == null || productIds.size() != quantities.size()) {
+        if (quantities == null || productIds.size() != quantities.size()) {
             throw new BusinessRuleException("상품과 수량의 개수가 같아야 합니다.");
+        }
+    }
+
+    /** List.of()로 만든 목록은 contains(null)에서 예외가 나므로 stream으로 확인한다. */
+    private void checkNoNullElement(List<Long> productIds, List<Integer> quantities) {
+        if (productIds.stream().anyMatch(Objects::isNull) || quantities.stream().anyMatch(Objects::isNull)) {
+            throw new BusinessRuleException("상품 ID와 수량은 비어 있을 수 없습니다.");
         }
     }
 
