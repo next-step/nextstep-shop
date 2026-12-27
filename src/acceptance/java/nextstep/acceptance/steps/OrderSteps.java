@@ -42,6 +42,12 @@ public class OrderSteps {
         주문한다(회원_이름, 상품_이름, 수량, 쿠폰_코드);
     }
 
+    @When("회원 {string}(이)(가) 상품 {string}(을)(를) {int}개 {int}포인트를 사용해 주문한다")
+    public void 포인트를_사용해_주문한다(String 회원_이름, String 상품_이름, int 수량, int 사용_포인트) {
+        Long 상품_id = ProductApi.이름으로_id를_찾는다(상품_이름);
+        주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of(상품_id), List.of(수량), null, 사용_포인트);
+    }
+
     @When("회원 {string}(이)(가) 상품 {string}(을)(를) {int}개와 {int}개로 나눠 주문한다")
     public void 같은_상품을_나눠_주문한다(String 회원_이름, String 상품_이름, int 첫째_수량, int 둘째_수량) {
         Long 상품_id = ProductApi.이름으로_id를_찾는다(상품_이름);
@@ -105,6 +111,18 @@ public class OrderSteps {
     public void 주문_금액(int 금액) {
         assertThat(주문_응답.statusCode()).as("주문 응답").isEqualTo(200);
         assertThat(주문_응답.jsonPath().getInt("total")).as("주문 금액").isEqualTo(금액);
+    }
+
+    @Then("사용한 포인트는 {int}이다")
+    public void 사용한_포인트(int 포인트) {
+        assertThat(주문_응답.statusCode()).as("주문 응답").isEqualTo(200);
+        assertThat(주문_응답.jsonPath().getInt("usedPoint")).as("사용한 포인트").isEqualTo(포인트);
+    }
+
+    @Then("적립한 포인트는 {int}이다")
+    public void 적립한_포인트(int 포인트) {
+        assertThat(주문_응답.statusCode()).as("주문 응답").isEqualTo(200);
+        assertThat(주문_응답.jsonPath().getInt("earnedPoint")).as("적립한 포인트").isEqualTo(포인트);
     }
 
     @Then("주문은 {string} 사유로 거절된다")

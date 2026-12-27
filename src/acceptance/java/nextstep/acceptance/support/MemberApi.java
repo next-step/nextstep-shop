@@ -25,6 +25,12 @@ public final class MemberApi {
                 .then().extract();
     }
 
+    public static ExtractableResponse<Response> 포인트를_조회한다(Long 회원_id) {
+        return given()
+                .when().get("/members/{id}/points", 회원_id)
+                .then().extract();
+    }
+
     public static ExtractableResponse<Response> 등급을_변경한다(String 위치, String 등급) {
         return given().contentType(JSON).body(Map.of("grade", 등급))
                 .when().put(위치 + "/grade")
