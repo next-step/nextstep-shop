@@ -55,9 +55,9 @@
 
 동작 보존과 Java 관용구 때문에 아래는 규칙을 그대로 적용하지 않는다.
 
-- 금액은 `Money`(0원 이상), 주문 수량은 `Quantity`(1 이상)로 포장한다. 재고와 쿠폰 종류는 `int`로 둔다.
+- 금액은 `Money`(0원 이상), 포인트는 `Point`(0 이상), 주문 수량은 `Quantity`(1 이상)로 포장한다. 재고와 쿠폰 종류는 `int`로 둔다.
 - 불변 값의 변환 메서드는 동사로 짓는다. `discount`, `applyCoupon`, `addFee`, `markFreeShipping`, `apply`, `calculateTotal`이 여기에 해당한다.
-- `OrderPricing` 같은 `record` 접근자와, 결제·알림에 넘기는 `Member`의 카드 번호·이메일 조회는 게터 금지의 예외로 둔다.
+- `OrderPricing` 같은 `record` 접근자와, 결제·알림에 넘기는 `Member`의 카드 번호·이메일 조회, 포인트 조회 API에 쓰는 `Member.point()`는 게터 금지의 예외로 둔다.
 - `MemberService`의 `findById(...).orElseThrow()`는 `Optional` 관용구로 둔다.
 - JPA 엔티티(`Member`, `Product`, `Coupon`)는 필드 수와 `@Getter` 규칙을 적용하지 않는다. `Member.join()`은 기존 가입 API로 유지한다.
 - `OrderPricing`의 필드 3개(`originalTotal`, `total`, `freeShipping`)는 계산 상태라 쪼개지 않는다.
