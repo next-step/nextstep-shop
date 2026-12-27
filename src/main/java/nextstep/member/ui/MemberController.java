@@ -31,6 +31,11 @@ public class MemberController {
         return MemberResponse.from(memberService.find(id));
     }
 
+    @GetMapping("/{id}/points")
+    public PointResponse findPoint(@PathVariable Long id) {
+        return PointResponse.from(memberService.findPoint(id));
+    }
+
     @PutMapping("/{id}/grade")
     public ResponseEntity<Void> changeGrade(@PathVariable Long id, @RequestBody GradeChangeRequest request) {
         memberService.changeGrade(id, request.getGrade());

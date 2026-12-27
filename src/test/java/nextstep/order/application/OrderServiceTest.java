@@ -2,6 +2,7 @@ package nextstep.order.application;
 
 import nextstep.common.domain.BusinessRuleException;
 import nextstep.coupon.application.CouponService;
+import nextstep.common.domain.Money;
 import nextstep.coupon.domain.Coupon;
 import nextstep.fake.FakeCouponRepository;
 import nextstep.fake.FakeMemberRepository;
@@ -11,6 +12,8 @@ import nextstep.fake.SpyPaymentGateway;
 import nextstep.member.application.MemberService;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
+import nextstep.member.domain.Point;
+import nextstep.order.domain.OrderPayment;
 import nextstep.product.application.ProductService;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;
@@ -52,7 +55,7 @@ class OrderServiceTest {
         Product product = productRepository.save(aProduct().name("코트").price(60_000).build());
 
         // when
-        int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+        int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total().won();
 
         // then
         // 60,000 × 0.95 = 57,000. 50,000원 이상이라 배송비 없음
@@ -94,7 +97,7 @@ class OrderServiceTest {
         Product coat = 상품("코트", 20_000, 5);
 
         int orderMoney = orderService.order(member.getId(),
-                List.of(shirt.getId(), coat.getId()), List.of(2, 1), null);
+                List.of(shirt.getId(), coat.getId()), List.of(2, 1), null).total().won();
 
         assertThat(orderMoney).isEqualTo(43_000);   // 40,000 + 배송비 3,000
         assertThat(재고(shirt)).isEqualTo(98);
@@ -404,7 +407,93 @@ class OrderServiceTest {
         assertThat(paymentGateway.payments()).hasSize(1);
     }
 
+    // ---- 포인트 ----
+
+    @Test
+    void 포인트를_사용하면_결제_금액에서_빼고_보유_포인트에서_사용분을_빼고_적립분을_더한다() {
+        Member gold = memberRepository.save(aMember().grade(Grade.GOLD).point(10_000).build());
+        Product coat = 상품("코트", 60_000, 100);
+
+        OrderPayment payment = orderService.order(gold.getId(), List.of(coat.getId()), List.of(1), null, 5_000);
+
+        assertThat(payment).isEqualTo(new OrderPayment(new Money(52_000), new Point(5_000), new Point(1_040)));
+        assertThat(paymentGateway.payments())
+                .containsExactly(new SpyPaymentGateway.Payment(gold.getCardNo(), 52_000));
+        assertThat(보유_포인트(gold)).isEqualTo(new Point(6_040));
+    }
+
+    @Test
+    void 포인트를_쓰지_않아도_적립한다() {
+        Member member = 회원(Grade.NORMAL);
+        Product shirt = 상품("셔츠", 30_000, 100);
+
+        주문한다(orderService, member, shirt, 1, null);
+
+        assertThat(보유_포인트(member)).isEqualTo(new Point(300));
+    }
+
+    @Test
+    void 보유_포인트보다_많이_쓰면_거절되고_재고_결제_포인트_알림이_바뀌지_않는다() {
+        Member member = memberRepository.save(aMember().point(2_000).build());
+        Product shirt = 상품("셔츠", 30_000, 100);
+
+        assertThatThrownBy(() -> orderService.order(member.getId(), List.of(shirt.getId()), List.of(1), null, 3_000))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("보유 포인트보다 많이 사용할 수 없습니다.");
+
+        아무것도_바뀌지_않았다(member, 2_000, shirt, 100);
+    }
+
+    @Test
+    void 포인트를_100포인트_단위로_쓰지_않으면_거절되고_아무것도_바뀌지_않는다() {
+        Member member = memberRepository.save(aMember().point(2_000).build());
+        Product shirt = 상품("셔츠", 30_000, 100);
+
+        assertThatThrownBy(() -> orderService.order(member.getId(), List.of(shirt.getId()), List.of(1), null, 150))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("포인트는 100포인트 단위로 사용할 수 있습니다.");
+
+        아무것도_바뀌지_않았다(member, 2_000, shirt, 100);
+    }
+
+    @Test
+    void 결제_금액보다_많은_포인트를_쓰면_거절되고_아무것도_바뀌지_않는다() {
+        Member member = memberRepository.save(aMember().point(5_000).build());
+        Product pen = 상품("볼펜", 1_000, 100);
+
+        assertThatThrownBy(() -> orderService.order(member.getId(), List.of(pen.getId()), List.of(1), null, 4_100))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("결제 금액보다 많은 포인트를 사용할 수 없습니다.");
+
+        아무것도_바뀌지_않았다(member, 5_000, pen, 100);
+    }
+
+    @Test
+    void 결제가_실패하면_보유_포인트가_바뀌지_않는다() {
+        Member member = memberRepository.save(aMember().point(5_000).build());
+        Product shirt = 상품("셔츠", 30_000, 10);
+        OrderService service = orderServiceWith((cardNo, amount) -> {
+            throw new IllegalStateException("결제 실패");
+        }, notificationGateway);
+
+        assertThatThrownBy(() -> service.order(member.getId(), List.of(shirt.getId()), List.of(1), null, 1_000))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(보유_포인트(member)).isEqualTo(new Point(5_000));
+    }
+
     // ---- 헬퍼 ----
+
+    private void 아무것도_바뀌지_않았다(Member member, int point, Product product, int stock) {
+        assertThat(보유_포인트(member)).isEqualTo(new Point(point));
+        assertThat(재고(product)).isEqualTo(stock);
+        assertThat(paymentGateway.payments()).isEmpty();
+        assertThat(notificationGateway.notifications()).isEmpty();
+    }
+
+    private Point 보유_포인트(Member member) {
+        return memberRepository.findById(member.getId()).orElseThrow().point();
+    }
 
     private OrderService orderServiceOn(LocalDate date) {
         return orderServiceOn(date, paymentGateway, notificationGateway);
@@ -433,7 +522,7 @@ class OrderServiceTest {
     }
 
     private int 주문한다(OrderService service, Member member, Product product, int quantity, String couponCode) {
-        return service.order(member.getId(), List.of(product.getId()), List.of(quantity), couponCode);
+        return service.order(member.getId(), List.of(product.getId()), List.of(quantity), couponCode).total().won();
     }
 
     private int 재고(Product product) {

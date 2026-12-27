@@ -40,6 +40,33 @@ class GradeTest {
     }
 
     @Test
+    void 일반_등급은_1퍼센트를_적립한다() {
+        assertThat(Grade.NORMAL.earnPoint(new Money(30_000))).isEqualTo(new Point(300));
+    }
+
+    @Test
+    void 골드_등급은_2퍼센트를_적립한다() {
+        assertThat(Grade.GOLD.earnPoint(new Money(52_000))).isEqualTo(new Point(1_040));
+    }
+
+    @Test
+    void VIP_등급은_3퍼센트를_적립한다() {
+        assertThat(Grade.VIP.earnPoint(new Money(15_000))).isEqualTo(new Point(450));
+    }
+
+    @Test
+    void 적립_포인트의_1포인트_미만은_버린다() {
+        // 199 × 1% = 1.99 → 1, 33 × 3% = 0.99 → 0
+        assertThat(Grade.NORMAL.earnPoint(new Money(199))).isEqualTo(new Point(1));
+        assertThat(Grade.VIP.earnPoint(new Money(33))).isEqualTo(Point.ZERO);
+    }
+
+    @Test
+    void 큰_금액도_적립_포인트가_넘치지_않는다() {
+        assertThat(Grade.VIP.earnPoint(new Money(2_000_000_000))).isEqualTo(new Point(60_000_000));
+    }
+
+    @Test
     void VIP_등급만_VIP다() {
         assertThat(Grade.VIP.isVip()).isTrue();
         assertThat(Grade.GOLD.isVip()).isFalse();
