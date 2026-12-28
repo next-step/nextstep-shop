@@ -33,11 +33,6 @@ public class OrderService {
     private final PaymentGateway paymentGateway;
     private final ApplicationEventPublisher eventPublisher;
 
-    /** 포인트를 쓰지 않고 주문한다. */
-    public OrderPayment order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
-        return order(memberId, productIds, quantities, couponCode, 0);
-    }
-
     /**
      * 포인트 사용 조건은 재고 차감과 결제 전에 모두 확인한다. 외부 결제는 롤백으로 되돌릴 수 없기 때문이다.
      * 회원 행을 상품 행보다 먼저 잠근다. 잠그는 순서를 고정해서 교착을 막는다.

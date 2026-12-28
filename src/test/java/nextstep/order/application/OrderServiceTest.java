@@ -55,7 +55,7 @@ class OrderServiceTest {
         Product product = productRepository.save(aProduct().name("코트").price(60_000).build());
 
         // when
-        int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null).total().won();
+        int orderMoney = orderService.order(member.getId(), List.of(product.getId()), List.of(1), null, 0).total().won();
 
         // then
         // 60,000 × 0.95 = 57,000. 50,000원 이상이라 배송비 없음
@@ -97,7 +97,7 @@ class OrderServiceTest {
         Product coat = 상품("코트", 20_000, 5);
 
         int orderMoney = orderService.order(member.getId(),
-                List.of(shirt.getId(), coat.getId()), List.of(2, 1), null).total().won();
+                List.of(shirt.getId(), coat.getId()), List.of(2, 1), null, 0).total().won();
 
         assertThat(orderMoney).isEqualTo(43_000);   // 40,000 + 배송비 3,000
         assertThat(재고(shirt)).isEqualTo(98);
@@ -110,7 +110,7 @@ class OrderServiceTest {
         Product shirt = 상품("셔츠", 10_000, 5);
 
         assertThatThrownBy(() -> orderService.order(member.getId(),
-                List.of(shirt.getId(), shirt.getId()), List.of(3, 4), null))
+                List.of(shirt.getId(), shirt.getId()), List.of(3, 4), null, 0))
                 .isExactlyInstanceOf(BusinessRuleException.class)
                 .hasMessage("같은 상품을 여러 줄로 주문할 수 없습니다.");
 
@@ -125,7 +125,7 @@ class OrderServiceTest {
         Product coat = 상품("코트", 20_000, 1);
 
         assertThatThrownBy(() -> orderService.order(
-                member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 2), null))
+                member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 2), null, 0))
                 .isExactlyInstanceOf(BusinessRuleException.class)
                 .hasMessage("재고가 부족합니다.");
 
@@ -336,7 +336,7 @@ class OrderServiceTest {
     void 없는_회원이면_NoSuchElementException이_나고_재고가_줄지_않는다() {
         Product shirt = 상품("셔츠", 10_000, 100);
 
-        assertThatThrownBy(() -> orderService.order(999L, List.of(shirt.getId()), List.of(1), null))
+        assertThatThrownBy(() -> orderService.order(999L, List.of(shirt.getId()), List.of(1), null, 0))
                 .isInstanceOf(NoSuchElementException.class);
 
         assertThat(재고(shirt)).isEqualTo(100);
@@ -522,7 +522,7 @@ class OrderServiceTest {
     }
 
     private int 주문한다(OrderService service, Member member, Product product, int quantity, String couponCode) {
-        return service.order(member.getId(), List.of(product.getId()), List.of(quantity), couponCode).total().won();
+        return service.order(member.getId(), List.of(product.getId()), List.of(quantity), couponCode, 0).total().won();
     }
 
     private int 재고(Product product) {
