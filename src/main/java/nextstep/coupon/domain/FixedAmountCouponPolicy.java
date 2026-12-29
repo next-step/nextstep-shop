@@ -1,7 +1,6 @@
 package nextstep.coupon.domain;
 
 import nextstep.common.domain.Money;
-import nextstep.member.domain.Grade;
 
 /** 정액 쿠폰: 할인 금액만큼 할인한다. */
 public record FixedAmountCouponPolicy(Money amount) implements CouponPolicy {
@@ -11,7 +10,7 @@ public record FixedAmountCouponPolicy(Money amount) implements CouponPolicy {
     }
 
     @Override
-    public CouponDiscount discount(Money discountedTotal, Money originalTotal, Grade grade) {
+    public CouponDiscount discount(CouponContext context) {
         return new CouponDiscount(amount);
     }
 }

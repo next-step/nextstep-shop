@@ -6,7 +6,6 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import nextstep.member.domain.Grade;
 
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
@@ -28,9 +27,8 @@ class ArchitectureTest {
                     "nextstep.coupon..", "nextstep.common.domain..", "nextstep.common.log.."));
 
     @ArchTest
-    static final ArchRule couponUsesOnlyGradeFromMember = moduleDependencies("nextstep.coupon..",
-            resideInAnyPackage("nextstep.coupon..", "nextstep.common.domain..")
-                    .or(DescribedPredicate.describe("member Grade", type -> type.isEquivalentTo(Grade.class))));
+    static final ArchRule couponUsesOnlySharedDomainCode = moduleDependencies("nextstep.coupon..",
+            resideInAnyPackage("nextstep.coupon..", "nextstep.common.domain.."));
 
     @ArchTest
     static final ArchRule memberUsesOnlySharedDomainCode = moduleDependencies("nextstep.member..",

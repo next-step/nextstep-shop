@@ -1,5 +1,6 @@
 package nextstep.order.domain;
 
+import nextstep.coupon.domain.CouponContext;
 import nextstep.coupon.domain.CouponDiscount;
 import nextstep.coupon.domain.CouponPolicy;
 import nextstep.member.domain.Grade;
@@ -32,7 +33,8 @@ public final class OrderPricingPolicies {
     }
 
     public OrderPricing apply(OrderPricing pricing, Grade grade, LocalDate orderDate) {
-        CouponDiscount coupon = couponPolicy.discount(pricing.total(), pricing.originalTotal(), grade);
+        CouponContext couponContext = new CouponContext(pricing.total(), pricing.originalTotal(), grade.isVip());
+        CouponDiscount coupon = couponPolicy.discount(couponContext);
         OrderPricing discounted = pricing.applyCoupon(coupon);
         OrderPricing withFee = shippingFeePolicy.apply(discounted, grade);
         return sundayDiscountPolicy.apply(withFee, orderDate);
