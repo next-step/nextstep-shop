@@ -47,6 +47,10 @@
 
 ## 패키지와 의존성
 
+- `order`가 `member`, `product`, `coupon`을 조율한다. `coupon`은 회원 도메인에서 `Grade`만 사용한다.
+- `member`와 `product`는 다른 업무 모듈에 의존하지 않는다. 공유 값은 `common.domain`에 두고, 주문 인프라와 애플리케이션은 `common.log`를 사용할 수 있다. `common`은 업무 모듈에 의존하지 않는다.
+- 쿠폰 정책은 적용 결과를 `CouponDiscount`로 반환한다. 주문이 결과를 `OrderPricing`에 반영한다.
+- ArchUnit이 허용된 의존 방향과 모듈 간 순환을 검사한다.
 - 패키지는 `domain`, `application`, `infra`, `ui`로 나눈다.
 - 의존 방향은 `ui` → `application` → `domain`, `infra` → `domain`이다. `domain`은 `application`, `infra`, `ui`를 알 수 없다. `domain` 코드에서 이 패키지들을 import하지 않는다.
 - `domain`은 화면 출력 방식(포맷, 줄바꿈, HTTP 응답)을 알지 않는다. 출력이 필요하면 `domain`은 출력 전용 불변 스냅샷(`record`)을 제공하고 `ui`가 이를 받아 직접 그린다. 도메인 객체에 외부용 게터를 열지 않으며, 스냅샷 조립에 필요한 내부 변환 메서드는 `package-private`으로 제한한다.
