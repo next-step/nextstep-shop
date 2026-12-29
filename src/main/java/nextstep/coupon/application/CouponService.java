@@ -19,7 +19,7 @@ public class CouponService {
     private final CouponRepository couponRepository;
 
     /**
-     * 쿠폰을 등록한다. 쿠폰 값과 종류는 Coupon 주생성자가 확인한다. 코드는 겹치면 안 된다.
+     * 쿠폰을 등록한다. 쿠폰 값과 종류는 Coupon을 만들 때 각 값 객체가 확인한다. 코드는 겹치면 안 된다.
      * 같은 코드를 동시에 등록하면 둘 다 확인을 통과할 수 있다. 그때는 DB UNIQUE 제약 위반을 같은 사유로 바꾼다.
      */
     @Transactional

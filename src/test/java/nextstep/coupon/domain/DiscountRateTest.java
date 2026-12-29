@@ -1,9 +1,11 @@
 package nextstep.coupon.domain;
 
+import nextstep.common.domain.BusinessRuleException;
 import nextstep.common.domain.Money;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DiscountRateTest {
 
@@ -19,7 +21,21 @@ class DiscountRateTest {
     }
 
     @Test
-    void 할인_금액이_int_범위를_넘으면_int_최댓값을_돌려준다() {
-        assertThat(new DiscountRate(150).amountOf(new Money(2_000_000_000))).isEqualTo(new Money(Integer.MAX_VALUE));
+    void 할인율이_100퍼센트면_int_최댓값_금액도_넘치지_않고_전액을_할인한다() {
+        assertThat(new DiscountRate(100).amountOf(new Money(Integer.MAX_VALUE))).isEqualTo(new Money(Integer.MAX_VALUE));
+    }
+
+    @Test
+    void 할인율이_0퍼센트_미만이면_거절한다() {
+        assertThatThrownBy(() -> new DiscountRate(-1))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("쿠폰 할인율은 0% 이상이어야 합니다.");
+    }
+
+    @Test
+    void 할인율이_100퍼센트를_넘으면_거절한다() {
+        assertThatThrownBy(() -> new DiscountRate(101))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("쿠폰 할인율은 100% 이하여야 합니다.");
     }
 }

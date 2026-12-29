@@ -50,7 +50,7 @@ class LimitedRateCouponPolicyTest {
 
     @Test
     void 기존_정률_쿠폰은_한도_없이_할인한다() {
-        CouponDiscount result = new Coupon("RATE", 2, 0, 20).policy()
+        CouponDiscount result = new Coupon("RATE", 2, 0, 20, 0).policy()
                 .discount(new CouponContext(new Money(100_000), new Money(100_000), false));
 
         assertThat(result).isEqualTo(new CouponDiscount(new Money(20_000)));

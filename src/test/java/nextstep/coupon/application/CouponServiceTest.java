@@ -19,7 +19,7 @@ class CouponServiceTest {
 
     @Test
     void 쿠폰_코드의_적용_규칙을_찾는다() {
-        couponRepository.save(new Coupon("WELCOME", 1, 3_000, 0));
+        couponRepository.save(new Coupon("WELCOME", 1, 3_000, 0, 0));
 
         assertThat(couponService.findPolicy("WELCOME")).isEqualTo(new FixedAmountCouponPolicy(3_000));
     }

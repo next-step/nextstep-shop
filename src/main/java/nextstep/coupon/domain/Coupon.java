@@ -31,23 +31,20 @@ public class Coupon {
 
     private int maxDiscount; // 종류 4에서만 쓴다
 
-    public Coupon(String code, int type, int amount, int rate) {
-        this(code, type, amount, rate, 0);
+    /** 원시값을 값 객체로 바꿔 주생성자에 넘긴다. 값마다의 검증은 각 값 객체가 맡는다. */
+    public Coupon(String code, int type, int amount, int rate, int maxDiscount) {
+        this(new CouponCode(code), CouponType.from(type),
+                new CouponAmount(amount), new DiscountRate(rate), new DiscountLimit(maxDiscount));
     }
 
-    public Coupon(String code, int type, int amount, int rate, int maxDiscount) {
-        requireCode(code);
-        CouponType couponType = CouponType.from(type);
-        requireNotNegative(amount, "쿠폰 할인 금액은 0원 이상이어야 합니다.");
-        requireNotNegative(rate, "쿠폰 할인율은 0% 이상이어야 합니다.");
-        requireRateAtMost100(rate);
-        requireNotNegative(maxDiscount, "쿠폰 할인 한도는 0원 이상이어야 합니다.");
-        requireMaxDiscountForLimitedRate(couponType, maxDiscount);
-        this.code = code;
-        this.type = type;
-        this.amount = amount;
-        this.rate = rate;
-        this.maxDiscount = maxDiscount;
+    /** 주생성자. 값 하나로는 판단할 수 없는 규칙(종류와 할인 한도의 관계)만 확인한다. */
+    public Coupon(CouponCode code, CouponType type, CouponAmount amount, DiscountRate rate, DiscountLimit maxDiscount) {
+        requireMaxDiscountForLimitedRate(type, maxDiscount);
+        this.code = code.value();
+        this.type = type.code();
+        this.amount = amount.won();
+        this.rate = rate.percent();
+        this.maxDiscount = maxDiscount.won();
     }
 
     /**
@@ -65,26 +62,8 @@ public class Coupon {
         return new NoEffectCouponPolicy();
     }
 
-    private static void requireCode(String code) {
-        if (code == null || code.isBlank()) {
-            throw new BusinessRuleException("쿠폰 코드는 비어 있을 수 없습니다.");
-        }
-    }
-
-    private static void requireNotNegative(int value, String message) {
-        if (value < 0) {
-            throw new BusinessRuleException(message);
-        }
-    }
-
-    private static void requireRateAtMost100(int rate) {
-        if (rate > 100) {
-            throw new BusinessRuleException("쿠폰 할인율은 100% 이하여야 합니다.");
-        }
-    }
-
-    private static void requireMaxDiscountForLimitedRate(CouponType type, int maxDiscount) {
-        if (type == CouponType.LIMITED_RATE && maxDiscount == 0) {
+    private static void requireMaxDiscountForLimitedRate(CouponType type, DiscountLimit maxDiscount) {
+        if (type == CouponType.LIMITED_RATE && maxDiscount.isNone()) {
             throw new BusinessRuleException("할인 한도가 있는 정률 쿠폰은 할인 한도가 1원 이상이어야 합니다.");
         }
     }
