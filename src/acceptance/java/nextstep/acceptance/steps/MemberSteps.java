@@ -53,6 +53,13 @@ public class MemberSteps {
         assertThat(response.jsonPath().getInt("point")).as("회원 \"" + 이름 + "\"의 보유 포인트").isEqualTo(보유_포인트);
     }
 
+    @Then("없는 회원 {int}번의 보유 포인트를 조회하면 {string} 사유로 찾을 수 없다")
+    public void 없는_회원의_보유_포인트(int 회원_번호, String 사유) {
+        ExtractableResponse<Response> response = MemberApi.포인트를_조회한다((long) 회원_번호);
+        assertThat(response.statusCode()).as("포인트 조회 응답").isEqualTo(404);
+        assertThat(response.jsonPath().getString("message")).as("사유").isEqualTo(사유);
+    }
+
     @When("가입한 회원의 등급을 {string}로 바꾼다")
     public void 가입한_회원의_등급을_바꾼다(String 등급) {
         assertThat(가입_응답.statusCode()).as("가입 응답").isEqualTo(201);

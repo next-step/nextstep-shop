@@ -34,7 +34,7 @@ public class OrderService {
     private final ApplicationEventPublisher eventPublisher;
 
     /**
-     * 포인트 사용 조건은 재고 차감과 결제 전에 모두 확인한다. 외부 결제는 롤백으로 되돌릴 수 없기 때문이다.
+     * 외부 결제는 롤백으로 되돌릴 수 없다. 그래서 검증과 DB 변경을 모두 마치고 결제를 마지막에 한다.
      * 회원 행을 상품 행보다 먼저 잠근다. 잠그는 순서를 고정해서 교착을 막는다.
      */
     public OrderPayment order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode, int usePoint) {
@@ -49,10 +49,10 @@ public class OrderService {
         OrderPayment payment = order.calculatePayment(LocalDate.now(clock), pointUsage);
         Money total = payment.total();
 
-        // 재고를 먼저 차감한다. 결제가 실패하면 트랜잭션이 롤백되어 재고도 돌아온다.
+        // 재고와 포인트를 먼저 바꾼다. 결제가 실패하면 트랜잭션이 롤백되어 둘 다 돌아온다.
         productService.decreaseStocks(products);
-        paymentGateway.pay(member.getCardNo(), total.won());
         memberService.settlePoints(member, pointUsage, payment.earnedPoint());
+        paymentGateway.pay(member.getCardNo(), total.won());
         // 메일은 커밋 뒤에 보낸다(OrderCompletedNotification).
         eventPublisher.publishEvent(new OrderCompleted(member.getEmail(), total.won()));
         return payment;

@@ -36,8 +36,8 @@ class CouponPolicyTest {
     }
 
     @Test
-    void 할인율이_100퍼센트를_넘는_정률_쿠폰은_금액보다_큰_할인을_돌려준다() {
-        CouponDiscount result = new Coupon("RATE150", 2, 0, 150).policy()
+    void 규칙이_생기기_전에_저장된_100퍼센트_초과_정률_쿠폰은_금액보다_큰_할인을_돌려준다() {
+        CouponDiscount result = CouponType.from(2).policyOf(0, 150, 0)
                 .discount(new CouponContext(new Money(10_000), new Money(10_000), false));
 
         assertThat(result).isEqualTo(new CouponDiscount(new Money(15_000)));

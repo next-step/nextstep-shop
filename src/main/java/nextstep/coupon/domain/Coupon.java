@@ -40,6 +40,7 @@ public class Coupon {
         CouponType couponType = CouponType.from(type);
         requireNotNegative(amount, "쿠폰 할인 금액은 0원 이상이어야 합니다.");
         requireNotNegative(rate, "쿠폰 할인율은 0% 이상이어야 합니다.");
+        requireRateAtMost100(rate);
         requireNotNegative(maxDiscount, "쿠폰 할인 한도는 0원 이상이어야 합니다.");
         requireMaxDiscountForLimitedRate(couponType, maxDiscount);
         this.code = code;
@@ -73,6 +74,12 @@ public class Coupon {
     private static void requireNotNegative(int value, String message) {
         if (value < 0) {
             throw new BusinessRuleException(message);
+        }
+    }
+
+    private static void requireRateAtMost100(int rate) {
+        if (rate > 100) {
+            throw new BusinessRuleException("쿠폰 할인율은 100% 이하여야 합니다.");
         }
     }
 

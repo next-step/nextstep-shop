@@ -65,7 +65,14 @@ class CouponTest {
     }
 
     @Test
-    void 할인율이_100퍼센트를_넘어도_만들_수_있다() {
-        assertThatCode(() -> new Coupon("RATE150", 2, 0, 150)).doesNotThrowAnyException();
+    void 할인율이_100퍼센트면_만들_수_있다() {
+        assertThatCode(() -> new Coupon("RATE100", 2, 0, 100)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void 할인율이_100퍼센트를_넘으면_거절한다() {
+        assertThatThrownBy(() -> new Coupon("RATE101", 2, 0, 101))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("쿠폰 할인율은 100% 이하여야 합니다.");
     }
 }

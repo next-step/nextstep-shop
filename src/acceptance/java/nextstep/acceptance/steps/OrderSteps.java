@@ -70,6 +70,18 @@ public class OrderSteps {
         주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of((long) 상품_번호), List.of(수량), null);
     }
 
+    @When("없는 회원 {int}번이 상품 {string}(을)(를) {int}개 주문한다")
+    public void 없는_회원으로_주문한다(int 회원_번호, String 상품_이름, int 수량) {
+        Long 상품_id = ProductApi.이름으로_id를_찾는다(상품_이름);
+        주문_응답 = OrderApi.주문한다((long) 회원_번호, List.of(상품_id), List.of(수량), null);
+    }
+
+    @When("회원 {string}(이)(가) 상품 {string}(을)(를) {int}개 사용 포인트 {string}(으)로 주문한다")
+    public void 사용_포인트를_문자열로_보내_주문한다(String 회원_이름, String 상품_이름, int 수량, String 사용_포인트) {
+        Long 상품_id = ProductApi.이름으로_id를_찾는다(상품_이름);
+        주문_응답 = OrderApi.주문한다(context.회원(회원_이름), List.of(상품_id), List.of(수량), null, 사용_포인트);
+    }
+
     @When("회원 {string}(이)(가) 상품 {string}(을)(를) 1개씩 {int}번 동시에 주문한다")
     public void 동시에_주문한다(String 회원_이름, String 상품_이름, int 횟수) throws Exception {
         Long 회원_id = context.회원(회원_이름);
@@ -129,6 +141,12 @@ public class OrderSteps {
     public void 주문_거절(String 사유) {
         assertThat(주문_응답.statusCode()).as("주문 응답").isEqualTo(400);
         assertThat(주문_응답.jsonPath().getString("message")).as("거절 사유").isEqualTo(사유);
+    }
+
+    @Then("주문은 {string} 사유로 찾을 수 없다")
+    public void 주문_대상을_찾을_수_없다(String 사유) {
+        assertThat(주문_응답.statusCode()).as("주문 응답").isEqualTo(404);
+        assertThat(주문_응답.jsonPath().getString("message")).as("사유").isEqualTo(사유);
     }
 
     @Then("상품 {string}의 재고는 {int}개이다")

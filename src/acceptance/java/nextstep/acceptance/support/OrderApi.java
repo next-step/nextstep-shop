@@ -20,9 +20,9 @@ public final class OrderApi {
         return 주문한다(회원_id, 상품_ids, 수량들, 쿠폰_코드, null);
     }
 
-    /** 사용할 포인트가 null이면 요청 바디에 넣지 않는다. */
+    /** 사용할 포인트가 null이면 요청 바디에 넣지 않는다. 형식이 틀린 요청을 보내려고 Object로 받는다. */
     public static ExtractableResponse<Response> 주문한다(
-            Long 회원_id, List<Long> 상품_ids, List<Integer> 수량들, String 쿠폰_코드, Integer 사용_포인트) {
+            Long 회원_id, List<Long> 상품_ids, List<Integer> 수량들, String 쿠폰_코드, Object 사용_포인트) {
         Map<String, Object> body = new HashMap<>();
         if (사용_포인트 != null) {
             body.put("usePoint", 사용_포인트);

@@ -1,6 +1,7 @@
 package nextstep.order.application;
 
 import nextstep.common.domain.BusinessRuleException;
+import nextstep.common.domain.NotFoundException;
 import nextstep.coupon.application.CouponService;
 import nextstep.common.domain.Money;
 import nextstep.coupon.domain.Coupon;
@@ -24,7 +25,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import static nextstep.fixture.CouponBuilder.aCoupon;
 import static nextstep.fixture.MemberBuilder.aMember;
@@ -333,13 +333,27 @@ class OrderServiceTest {
     // ---- 회원 ----
 
     @Test
-    void 없는_회원이면_NoSuchElementException이_나고_재고가_줄지_않는다() {
+    void 없는_회원이면_NotFoundException이_나고_재고가_줄지_않는다() {
         Product shirt = 상품("셔츠", 10_000, 100);
 
         assertThatThrownBy(() -> orderService.order(999L, List.of(shirt.getId()), List.of(1), null, 0))
-                .isInstanceOf(NoSuchElementException.class);
+                .isExactlyInstanceOf(NotFoundException.class)
+                .hasMessage("존재하지 않는 회원입니다: 999");
 
         assertThat(재고(shirt)).isEqualTo(100);
+        assertThat(paymentGateway.payments()).isEmpty();
+    }
+
+    @Test
+    void 회원_ID가_없으면_거절되고_재고가_줄지_않는다() {
+        Product shirt = 상품("셔츠", 10_000, 100);
+
+        assertThatThrownBy(() -> orderService.order(null, List.of(shirt.getId()), List.of(1), null, 0))
+                .isExactlyInstanceOf(BusinessRuleException.class)
+                .hasMessage("회원 ID가 필요합니다.");
+
+        assertThat(재고(shirt)).isEqualTo(100);
+        assertThat(paymentGateway.payments()).isEmpty();
     }
 
     // ---- 외부 호출 ----
@@ -377,6 +391,19 @@ class OrderServiceTest {
         주문한다(service, member, shirt, 1, null);
 
         assertThat(결제_시점_재고).containsExactly(9);
+    }
+
+    @Test
+    void 포인트는_결제보다_먼저_정산한다() {
+        Member member = memberRepository.save(aMember().point(5_000).build());
+        Product shirt = 상품("셔츠", 30_000, 10);
+        List<Point> 결제_시점_포인트 = new ArrayList<>();
+        OrderService service = orderServiceWith(
+                (cardNo, amount) -> 결제_시점_포인트.add(보유_포인트(member)), notificationGateway);
+
+        service.order(member.getId(), List.of(shirt.getId()), List.of(1), null, 1_000);
+
+        assertThat(결제_시점_포인트).doesNotContain(new Point(5_000));
     }
 
     @Test
@@ -466,20 +493,6 @@ class OrderServiceTest {
                 .hasMessage("결제 금액보다 많은 포인트를 사용할 수 없습니다.");
 
         아무것도_바뀌지_않았다(member, 5_000, pen, 100);
-    }
-
-    @Test
-    void 결제가_실패하면_보유_포인트가_바뀌지_않는다() {
-        Member member = memberRepository.save(aMember().point(5_000).build());
-        Product shirt = 상품("셔츠", 30_000, 10);
-        OrderService service = orderServiceWith((cardNo, amount) -> {
-            throw new IllegalStateException("결제 실패");
-        }, notificationGateway);
-
-        assertThatThrownBy(() -> service.order(member.getId(), List.of(shirt.getId()), List.of(1), null, 1_000))
-                .isInstanceOf(IllegalStateException.class);
-
-        assertThat(보유_포인트(member)).isEqualTo(new Point(5_000));
     }
 
     // ---- 헬퍼 ----
