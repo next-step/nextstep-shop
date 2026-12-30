@@ -1,6 +1,7 @@
 package nextstep.order.domain.pricing;
 
 import lombok.RequiredArgsConstructor;
+import nextstep.order.domain.Money;
 import nextstep.order.domain.Order;
 import org.springframework.stereotype.Component;
 
@@ -17,18 +18,21 @@ public class OrderPricingPolicy {
     private final ShippingFeePolicy shippingFeePolicy;
     private final SundayDiscountPolicy sundayDiscountPolicy;
 
-    /** 주문의 최종 결제 금액 = 할인된 상품 금액 + 배송비 - 일요일 할인. 0원 미만이 되지 않는다. */
-    public int paymentTotalOf(Order order) {
-        int discountedItemTotal = discountedItemTotal(order);
-        int total = discountedItemTotal + shippingFeePolicy.fee(order, discountedItemTotal) - sundayDiscountPolicy.discount(order.getOrderedAt());
-        return Math.max(0, total);
+    /** 주문의 결제 금액(= 할인된 상품 금액 + 배송비 - 일요일 할인. 0원 미만이 되지 않는다)과 배송비. */
+    public OrderPrice priceOf(Order order) {
+        Money discountedItemTotal = discountedItemTotal(order);
+        Money shippingFee = shippingFeePolicy.fee(order, discountedItemTotal);
+        Money paymentTotal = discountedItemTotal
+                .plus(shippingFee)
+                .discount(sundayDiscountPolicy.discount(order.getOrderedAt()));
+        return new OrderPrice(paymentTotal, shippingFee);
     }
 
     /** 상품 합계에 등급 할인, 쿠폰 할인을 차례로 적용한 금액. 배송비·일요일 할인은 아직 반영 전이다. */
-    private int discountedItemTotal(Order order) {
-        int gradeDiscounted = gradeDiscountPolicy.apply(order.getMemberGrade(), order.itemTotal());
+    private Money discountedItemTotal(Order order) {
+        Money gradeDiscounted = gradeDiscountPolicy.apply(order.getMemberGrade(), order.itemTotal());
         return order.getAppliedCoupon()
-                .map(coupon -> coupon.benefit().applyDiscount(gradeDiscounted))
+                .map(coupon -> new Money(coupon.benefit().applyDiscount(gradeDiscounted.value())))
                 .orElse(gradeDiscounted);
     }
 }

@@ -3,7 +3,9 @@ package nextstep.member.domain;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import nextstep.common.BusinessRuleException;
 
+import javax.persistence.Embedded;
 import javax.persistence.Entity;
 import javax.persistence.EnumType;
 import javax.persistence.Enumerated;
@@ -32,6 +34,10 @@ public class Member {
 
     private String email;
 
+    @Getter(AccessLevel.NONE)
+    @Embedded
+    private Point points = Point.zero();
+
     public Member(String name, Grade grade, String cardNo, String email) {
         this.name = name;
         this.grade = grade;
@@ -49,5 +55,20 @@ public class Member {
 
     public boolean isVip() {
         return grade.isVip();
+    }
+
+    public Point points() {
+        return points;
+    }
+
+    public void earn(Point point) {
+        this.points = points.plus(point);
+    }
+
+    public void use(Point point) {
+        if (points.isLessThan(point)) {
+            throw new BusinessRuleException("보유 포인트보다 많이 사용할 수 없습니다.");
+        }
+        this.points = points.minus(point);
     }
 }
