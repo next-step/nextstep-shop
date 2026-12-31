@@ -6,7 +6,9 @@ import nextstep.coupon.application.CouponService;
 import nextstep.coupon.domain.CouponPolicy;
 import nextstep.member.application.MemberService;
 import nextstep.member.domain.Member;
+import nextstep.member.domain.PointUsage;
 import nextstep.order.domain.Order;
+import nextstep.order.domain.OrderPayment;
 import nextstep.product.application.ProductService;
 import nextstep.product.domain.ProductIdQuantities;
 import nextstep.product.domain.ProductQuantities;
@@ -31,20 +33,28 @@ public class OrderService {
     private final PaymentGateway paymentGateway;
     private final ApplicationEventPublisher eventPublisher;
 
-    public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
-        Member member = memberService.find(memberId);
+    /**
+     * 외부 결제는 롤백으로 되돌릴 수 없다. 그래서 검증과 DB 변경을 모두 마치고 결제를 마지막에 한다.
+     * 회원 행을 상품 행보다 먼저 잠근다. 잠그는 순서를 고정해서 교착을 막는다.
+     */
+    public OrderPayment order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode, int usePoint) {
+        PointUsage pointUsage = new PointUsage(usePoint);
+        Member member = memberService.findWithLock(memberId);
+        member.checkUsable(pointUsage);
         ProductQuantities products = productService.findQuantities(new ProductIdQuantities(productIds, quantities));
         products.checkStocks();
         CouponPolicy couponPolicy = couponService.findPolicy(couponCode);
 
         Order order = new Order(member.getGrade(), products.totalPrice(), couponPolicy);
-        Money total = order.calculateTotal(LocalDate.now(clock));
+        OrderPayment payment = order.calculatePayment(LocalDate.now(clock), pointUsage);
+        Money total = payment.total();
 
-        // 재고를 먼저 차감한다. 결제가 실패하면 트랜잭션이 롤백되어 재고도 돌아온다.
+        // 재고와 포인트를 먼저 바꾼다. 결제가 실패하면 트랜잭션이 롤백되어 둘 다 돌아온다.
         productService.decreaseStocks(products);
+        memberService.settlePoints(member, pointUsage, payment.earnedPoint());
         paymentGateway.pay(member.getCardNo(), total.won());
         // 메일은 커밋 뒤에 보낸다(OrderCompletedNotification).
         eventPublisher.publishEvent(new OrderCompleted(member.getEmail(), total.won()));
-        return total.won();
+        return payment;
     }
 }

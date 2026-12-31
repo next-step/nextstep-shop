@@ -7,6 +7,7 @@ import nextstep.coupon.domain.FixedAmountCouponPolicy;
 import nextstep.coupon.domain.NoEffectCouponPolicy;
 import nextstep.fake.FakeCouponRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,7 +19,7 @@ class CouponServiceTest {
 
     @Test
     void 쿠폰_코드의_적용_규칙을_찾는다() {
-        couponRepository.save(new Coupon("WELCOME", 1, 3_000, 0));
+        couponRepository.save(new Coupon("WELCOME", 1, 3_000, 0, 0));
 
         assertThat(couponService.findPolicy("WELCOME")).isEqualTo(new FixedAmountCouponPolicy(3_000));
     }
@@ -46,6 +47,21 @@ class CouponServiceTest {
 
         assertThatThrownBy(() -> couponService.register("WELCOME", 2, 0, 10, 0))
                 .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("이미 있는 쿠폰 코드입니다: WELCOME");
+    }
+
+    @Test
+    void 같은_코드를_동시에_등록해서_DB_제약에_걸리면_이미_있는_코드로_거절한다() {
+        FakeCouponRepository racingRepository = new FakeCouponRepository() {
+            @Override
+            public <S extends Coupon> S saveAndFlush(S entity) {
+                throw new DataIntegrityViolationException("UNIQUE 제약 위반");
+            }
+        };
+        CouponService service = new CouponService(racingRepository);
+
+        assertThatThrownBy(() -> service.register("WELCOME", 1, 3_000, 0, 0))
+                .isExactlyInstanceOf(BusinessRuleException.class)
                 .hasMessage("이미 있는 쿠폰 코드입니다: WELCOME");
     }
 

@@ -52,6 +52,6 @@ public class CouponBuilder {
     }
 
     public Coupon build() {
-        return new Coupon(code, type, amount, rate);
+        return new Coupon(code, type, amount, rate, 0);
     }
 }

@@ -34,9 +34,10 @@
 ## 생성자
 
 - 주생성자와 부생성자를 적극 활용하고, 정적 팩토리 메서드보다 생성자를 우선한다.
-- 주생성자는 모든 필드를 받아 검증하고 초기화하는 단 하나의 생성자다. 검증은 주생성자에만 둔다.
-- 부생성자는 다른 타입이나 일부 값만 받아 `this(...)`로 주생성자에 위임한다. 필드를 직접 초기화하지 않는다.
-- 주생성자는 클래스의 생성자 중 가장 마지막에 정의한다. 부생성자가 위에서부터 차례로 주생성자를 향해 위임하는 흐름이 읽히게 한다.
+- 주생성자는 객체를 만드는 데 필요한 값을 모두 받아 필드를 초기화한다. JPA가 생성하는 식별자는 생성 입력에서 제외한다.
+- 개별 값의 유효성은 값 객체가 보장한다. 여러 값의 조합에 관한 규칙은 주생성자가 확인한다. 예를 들어 `Coupon`은 종류가 한도 정률일 때 할인 한도가 1원 이상인지 확인한다.
+- 부생성자는 원시값을 값 객체로 바꾸거나 기본값을 채운 뒤 `this(...)`로 주생성자에 위임한다. 필드 초기화는 주생성자에서 한다.
+- 생성자들은 필드 선언 아래에 모은다. 부생성자를 먼저 두고 주생성자를 생성자 묶음의 마지막에 둔다.
 
 ## 불변 객체와 캐싱
 
@@ -47,17 +48,24 @@
 
 ## 패키지와 의존성
 
-- 패키지는 `domain`, `application`, `infra`, `ui`로 나눈다.
-- 의존 방향은 `ui` → `application` → `domain`, `infra` → `domain`이다. `domain`은 `application`, `infra`, `ui`를 알 수 없다. `domain` 코드에서 이 패키지들을 import하지 않는다.
+- `order`가 `member`, `product`, `coupon`을 조율한다. `member`, `product`, `coupon`은 다른 업무 모듈에 의존하지 않는다.
+- 공유 값은 `common.domain`에 두고, 주문 모듈은 `common.log`를 사용할 수 있다. `common`은 업무 모듈에 의존하지 않는다.
+- 주문은 쿠폰 판단에 필요한 금액과 VIP 여부를 `CouponContext`로 전달한다. 쿠폰 정책은 적용 결과를 `CouponDiscount`로 반환하고, 주문이 결과를 `OrderPricing`에 반영한다.
+- 패키지는 `domain`, `application`, `infra`, `ui`로 나눈다. ArchUnit은 모듈 간 허용 방향과 순환을 검사하고, 다음 레이어 의존을 금지한다.
+  - `domain` → `application`, `infra`, `ui`
+  - `application`, `infra` → `ui`
+  - `ui` → `infra`
+- 서비스가 리포지토리를 사용하는 `application` → `infra`와 결제·알림 구현이 애플리케이션 인터페이스를 사용하는 `infra` → `application`은 허용한다. 두 경우에도 모듈 간 허용 방향을 지킨다.
 - `domain`은 화면 출력 방식(포맷, 줄바꿈, HTTP 응답)을 알지 않는다. 출력이 필요하면 `domain`은 출력 전용 불변 스냅샷(`record`)을 제공하고 `ui`가 이를 받아 직접 그린다. 도메인 객체에 외부용 게터를 열지 않으며, 스냅샷 조립에 필요한 내부 변환 메서드는 `package-private`으로 제한한다.
 
 ## 이 프로젝트의 예외
 
 동작 보존과 Java 관용구 때문에 아래는 규칙을 그대로 적용하지 않는다.
 
-- 금액은 `Money`(0원 이상), 주문 수량은 `Quantity`(1 이상)로 포장한다. 재고와 쿠폰 종류는 `int`로 둔다.
+- 주문 금액과 계산 결과는 `Money`(0원 이상), 포인트는 `Point`(0 이상), 주문 수량은 `Quantity`(1 이상)로 표현한다. 상품명은 `ProductName`, 상품 단가는 `ProductPrice`, 보유 재고는 `Stock`(0 이상), 쿠폰 종류는 `CouponType`으로 표현한다.
+- JPA 엔티티의 저장 필드는 기존 DB 매핑에 맞춰 원시 타입이나 `String`으로 둘 수 있다. 예를 들어 상품명은 `String`, 단가·재고와 쿠폰 종류 번호는 `int`로 저장한다. 상품을 만들거나 재고 규칙을 적용할 때는 값 객체를 사용한다.
 - 불변 값의 변환 메서드는 동사로 짓는다. `discount`, `applyCoupon`, `addFee`, `markFreeShipping`, `apply`, `calculateTotal`이 여기에 해당한다.
-- `OrderPricing` 같은 `record` 접근자와, 결제·알림에 넘기는 `Member`의 카드 번호·이메일 조회는 게터 금지의 예외로 둔다.
+- `OrderPricing` 같은 `record` 접근자와, 결제·알림에 넘기는 `Member`의 카드 번호·이메일 조회, 포인트 조회 API에 쓰는 `Member.point()`는 게터 금지의 예외로 둔다.
 - `MemberService`의 `findById(...).orElseThrow()`는 `Optional` 관용구로 둔다.
 - JPA 엔티티(`Member`, `Product`, `Coupon`)는 필드 수와 `@Getter` 규칙을 적용하지 않는다. `Member.join()`은 기존 가입 API로 유지한다.
-- `OrderPricing`의 필드 3개(`originalTotal`, `total`, `freeShipping`)는 계산 상태라 쪼개지 않는다.
+- `OrderPricing`의 `originalTotal`, `total`, `freeShipping`, `shippingFee`는 주문 가격을 계산하는 데 필요한 상태로 함께 둔다.

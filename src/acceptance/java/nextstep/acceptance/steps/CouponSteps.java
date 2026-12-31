@@ -23,6 +23,11 @@ public class CouponSteps {
         등록_응답 = CouponApi.한도_정률_쿠폰을_등록한다(코드, 할인율, 할인_한도);
     }
 
+    @When("할인율이 {int}%인 정률 쿠폰 {string}(을)(를) 등록한다")
+    public void 정률_쿠폰을_등록한다(int 할인율, String 코드) {
+        등록_응답 = CouponApi.정률_쿠폰을_등록한다(코드, 할인율);
+    }
+
     @When("할인 금액이 {int}원인 정액 쿠폰 {string}(을)(를) 등록한다")
     public void 정액_쿠폰을_등록한다(int 할인_금액, String 코드) {
         등록_응답 = CouponApi.정액_쿠폰을_등록한다(코드, 할인_금액);

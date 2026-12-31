@@ -3,8 +3,11 @@ package nextstep.product.application;
 import lombok.RequiredArgsConstructor;
 import nextstep.product.domain.Product;
 import nextstep.product.domain.ProductIdQuantities;
+import nextstep.product.domain.ProductName;
+import nextstep.product.domain.ProductPrice;
 import nextstep.product.domain.ProductQuantities;
 import nextstep.product.domain.Products;
+import nextstep.product.domain.Stock;
 import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +24,8 @@ public class ProductService {
 
     @Transactional
     public Long register(String name, int price, int stock) {
-        return productRepository.save(new Product(name, price, stock)).getId();
+        Product product = new Product(new ProductName(name), new ProductPrice(price), new Stock(stock));
+        return productRepository.save(product).getId();
     }
 
     public List<Product> findAll() {
