@@ -64,9 +64,7 @@
 
 ## 주문 API의 포인트 필드
 
-- 요청 바디의 `usePoint`: 사용할 포인트. 보내지 않으면 0이다.
-- 응답 바디의 `usedPoint`: 사용한 포인트.
-- 응답 바디의 `earnedPoint`: 적립한 포인트.
+`usePoint`, `usedPoint`, `earnedPoint`의 요청·응답 형식은 [주문 API 명세](order.md#주문-api)를 따른다.
 
 ## 동시 주문
 
