@@ -41,6 +41,15 @@ class ProductTest {
     }
 
     @Test
+    void 값_객체로_만들어도_원시값으로_만든_상품과_같은_값을_갖는다() {
+        Product product = new Product(new ProductName("셔츠"), new ProductPrice(10_000), new Stock(3));
+
+        assertThat(product.getName()).isEqualTo("셔츠");
+        assertThat(product.getPrice()).isEqualTo(10_000);
+        assertThat(product.getStock()).isEqualTo(3);
+    }
+
+    @Test
     void 재고가_수량보다_적으면_재고_부족_예외가_난다() {
         Product product = aProduct().stock(1).build();
 
