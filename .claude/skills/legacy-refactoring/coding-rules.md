@@ -11,10 +11,10 @@
 - 주생성자와 부생성자를 만들자. 필드를 전부 초기화하는 것이 주생성자다. 도메인은 setter를 만들지 말자.
   - 테스트를 위해 생성자를 추가하는 것도 가능하다.
 - 주생성자는 필드를 초기화하는 생성자, 부생성자는 원시값을 도메인 객체로 바꿔 주생성자에 위임하는 패턴을 적용할 수 있다.
-  - 적용: `OrderLine(Product, Quantity)` / `OrderLine(Product, int)`, `OrderAmount(Money, Money, boolean)` / `OrderAmount(int, int, boolean)`.
+  - 적용: `OrderLine(Product, Quantity)` / `OrderLine(Product, int)`, `OrderAmount(Money, Money, Shipping)` / `OrderAmount(int, int, Shipping)`.
 - 주생성자는 생성자의 마지막에 위치해야 한다. (2단계 리뷰)
   - 부생성자를 먼저 두고, 모든 부생성자가 위임하는 주생성자를 맨 아래에 둔다. 읽는 사람은 마지막 생성자만 보면 객체가 어떤 필드로 이루어지는지 알 수 있다.
-  - 적용: `OrderLine`은 `(Product, int)` → `(Product, Quantity)`, `OrderAmount`는 `(Money)` → `(int, int, boolean)` → `(Money, Money, boolean)` 순서다.
+  - 적용: `OrderLine`은 `(Product, int)` → `(Product, Quantity)`, `OrderAmount`는 `(Money)` → `(int, int)` → `(int, int, Shipping)` → `(Money, Money, Shipping)` 순서다.
 - 객체의 값을 꺼내지 말고, 메시지를 보내라.
   - 적용: `member.getGrade().name().equals("VIP")` → `grade.isShippingFree()`, `p.setStock(p.getStock() - q)` → `product.decreaseStock(quantity)`.
 - 도메인 객체를 View에 노출하고 싶지 않으면 도메인 값 객체를 만들어 볼 수 있다.
@@ -24,13 +24,19 @@
 - 가능한 한 적은 수의 클래스 필드와 메서드 인자를 사용해야 한다.
 - 메서드 파라미터 수는 최대 4개까지만 허용한다.
   - 대상은 메서드다. 생성자(의존성 주입 생성자 포함)는 대상이 아니다.
-  - 적용: 4개를 넘기게 되면 함께 다니는 값을 값 객체나 1급 컬렉션으로 묶는다. 예: 주문 항목은 `OrderLines`로, 상품 금액 합계·결제 금액·무료 배송 여부는 `OrderAmount`로 묶어서 `Order(Grade, OrderLines, CouponPolicy)`와 `CouponPolicy.applyTo(OrderAmount, Grade)`의 파라미터를 2~3개로 유지했다.
+  - 적용: 4개를 넘기게 되면 함께 다니는 값을 값 객체나 1급 컬렉션으로 묶는다. 예: 주문 항목은 `OrderLines`로, 상품 금액 합계·결제 금액·배송 상태는 `OrderAmount`로 묶어서 `Order(Grade, OrderLines, CouponPolicy)`와 `CouponPolicy.applyTo(OrderAmount, Grade)`의 파라미터를 2~3개로 유지했다.
 - 생성자에서 복잡한 계산은 하지 말아야 한다.
   - 적용: `Order`는 생성자에서 필드만 받고, 금액은 `payment(LocalDate)`를 부를 때 계산한다.
 - 생성자에서는 유효성을 검증한다.
   - 객체는 만들어지는 순간부터 유효해야 한다. 잘못된 값이면 생성자에서 예외를 던져 객체가 만들어지지 않게 한다. 복잡한 계산은 하지 않는다는 위 규칙과 함께 지킨다. 생성자는 검증하고 필드를 채우는 일만 한다.
   - 검증은 주생성자에 둔다. 부생성자는 주생성자에 위임하므로 어느 경로로 만들어도 같은 검증을 거친다.
   - 적용: 2단계 리뷰에서 `Quantity`에 유효성 검사가 없다는 지적을 받았다. 다만 0 이하 수량을 막으면 지금 주문 동작이 바뀐다. 리팩터링 중에는 넣지 않고, 기능 변경으로 따로 정해서 테스트와 함께 추가한다.
+- 서로 의존하는 값은 하나의 상태로 표현해 잘못된 조합을 만들 수 없게 한다. (4단계)
+  - 한 필드로 다른 필드를 알 수 있거나 두 필드가 함께 바뀌어야 한다면, 둘을 따로 두지 않는다.
+  - `boolean` 플래그도 원시값이다. 플래그에 딸린 값이 있으면 enum이나 값 객체로 묶는다.
+  - 하나로 묶을 수 없으면 주생성자에서 필드 사이의 불변식을 검증한다.
+  - 적용: `OrderAmount`에 `boolean shippingFree`와 `Money shippingFee`를 따로 두자 "무료 배송인데 배송비 3,000원" 같은 조합을 만들 수 있었다. 둘을 `Shipping`(UNDECIDED / FREE / CHARGED) 하나로 합쳤다. `FREE`의 배송비는 항상 0원이고, 배송비가 붙은 뒤에는 무료 배송으로 바꿀 수 없다.
+  - 적용: "VIP 회원은 무료 배송 쿠폰을 쓸 수 없다"는 등급과 쿠폰 사이의 규칙이라 하나로 묶을 수 없다. 금액을 계산할 때(`FreeShipping.applyTo`) 거절하던 것을 `Order` 주생성자에서 `coupon.checkUsableBy(grade)`로 검증하게 옮겼다. 잘못된 조합의 `Order`는 만들어지지 않는다.
 - 불변 객체의 사용은 좋은 패턴이다. 메서드 호출로 인한 변화는 새 객체를 생성하면 된다. 너무 많이 생겨서 발생하는 메모리 이슈는 정적 팩토리 메서드 패턴과 캐싱으로 해결한다.
   - 적용: `OrderAmount`의 모든 변경 메서드는 새 객체를 돌려준다. 단, DB에 반영해야 하는 JPA 엔티티(`Product` 재고)는 가변으로 두고 메시지로만 바꾼다.
 - 정적 팩터리 메서드 패턴 사용을 지양한다. (2단계 리뷰)
@@ -46,6 +52,6 @@
 - 좋은 테스트는 의도를 보여줄 수 있어야 한다. 읽으면 어떤 상태를 만들려고 했는지 바로 알 수 있어야 한다.
   - 적용: 테스트 이름은 한글 문장으로 규칙을 말하고, 계산 근거를 주석으로 남긴다.
 - 좋은 TDD를 위해서는 테스트할 특정 상태를 만들 수 있는 것이 좋다. 이를 위해 메서드를 부르는 게 아니라, 슬라이싱을 할 수 있도록 해야 한다.
-  - 적용: 할인이 반영된 중간 상태를 `new OrderAmount(10_000, 9_500, false)`로 바로 만들어 쿠폰 정책만 검증한다. 요일은 고정 `Clock`으로 만든다.
+  - 적용: 할인이 반영된 중간 상태를 `new OrderAmount(10_000, 9_500)`로 바로 만들어 쿠폰 정책만 검증한다. 요일은 고정 `Clock`으로 만든다.
 - 모든 public 메서드가 테스트 대상은 아니다. 로직 없이 가지고 있는 멤버의 동작에 위임하는 단순 메서드는 테스트 대상이 아니다.
   - 적용: `OrderLine.amount()`처럼 `Product`에 위임만 하는 메서드는 따로 테스트하지 않는다.

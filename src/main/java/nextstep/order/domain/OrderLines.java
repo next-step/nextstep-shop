@@ -19,15 +19,4 @@ public class OrderLines {
                 .map(OrderLine::amount)
                 .reduce(Money.ZERO, Money::plus);
     }
-
-    /** 재고가 모자란 항목이 하나라도 있으면 주문을 거절한다. */
-    public void checkStock() {
-        for (OrderLine line : lines) {
-            if (!line.hasEnoughStock()) throw new RuntimeException("재고 부족");
-        }
-    }
-
-    public void decreaseStock() {
-        lines.forEach(OrderLine::decreaseStock);
-    }
 }

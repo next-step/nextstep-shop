@@ -1,32 +1,25 @@
 package nextstep.order.domain;
 
 import nextstep.common.domain.Money;
-import nextstep.product.domain.Product;
+import nextstep.common.domain.Quantity;
 
-/** 주문 항목: 어떤 상품을 몇 개 사는지. */
+/** 주문 항목: 얼마짜리 상품을 몇 개 사는지. */
 public class OrderLine {
 
-    private final Product product;
+    private final Money price;
     private final Quantity quantity;
 
-    public OrderLine(Product product, int quantity) {
-        this(product, new Quantity(quantity));
+    public OrderLine(int price, int quantity) {
+        this(new Money(price), new Quantity(quantity));
     }
 
-    public OrderLine(Product product, Quantity quantity) {
-        this.product = product;
+    public OrderLine(Money price, Quantity quantity) {
+        this.price = price;
         this.quantity = quantity;
     }
 
+    /** 상품 가격 × 수량. */
     public Money amount() {
-        return product.priceOf(quantity);
-    }
-
-    public boolean hasEnoughStock() {
-        return product.hasStock(quantity);
-    }
-
-    public void decreaseStock() {
-        product.decreaseStock(quantity);
+        return price.times(quantity.value());
     }
 }

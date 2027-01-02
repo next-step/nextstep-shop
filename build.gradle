@@ -64,6 +64,8 @@ dependencies {
     testImplementation 'io.rest-assured:rest-assured'
     testImplementation 'org.testcontainers:junit-jupiter'
     testImplementation 'org.testcontainers:postgresql'
+    // 컨텍스트 사이 의존 규칙 검사 (docs/design/bounded-context.md)
+    testImplementation 'com.tngtech.archunit:archunit:1.5.1'
 
     testImplementation "org.junit.platform:junit-platform-engine:${junitPlatformVersion}"
     testImplementation "org.junit.platform:junit-platform-suite-api:${junitPlatformVersion}"

@@ -52,6 +52,12 @@ public class OrderSteps {
         assertThat(context.response.jsonPath().getInt("total")).as("결제 금액").isEqualTo(결제_금액);
     }
 
+    @Then("주문은 {string} 사유로 실패한다")
+    public void 주문_실패(String 사유) {
+        assertThat(context.response.statusCode()).as("주문 응답").isEqualTo(400);
+        assertThat(context.response.jsonPath().getString("message")).as("실패 사유").isEqualTo(사유);
+    }
+
     private void 주문한다(String 회원, String 상품, int 수량, String 쿠폰) {
         context.response = OrderApi.주문한다(context.회원(회원), ProductApi.이름으로_id를_찾는다(상품), 수량, 쿠폰);
     }

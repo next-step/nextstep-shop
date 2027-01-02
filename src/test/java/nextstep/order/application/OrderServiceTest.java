@@ -1,16 +1,21 @@
 package nextstep.order.application;
 
 import nextstep.common.domain.BusinessRuleException;
+import nextstep.coupon.application.CouponService;
 import nextstep.coupon.domain.Coupon;
 import nextstep.fake.FakeCouponRepository;
 import nextstep.fake.FakeMailGateway;
 import nextstep.fake.FakeMailGateway.Mail;
+import nextstep.fake.FakeMemberPointRepository;
 import nextstep.fake.FakeMemberRepository;
 import nextstep.fake.FakePaymentGateway;
 import nextstep.fake.FakePaymentGateway.Payment;
 import nextstep.fake.FakeProductRepository;
+import nextstep.member.application.MemberService;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
+import nextstep.point.application.PointService;
+import nextstep.product.application.ProductService;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -46,7 +51,8 @@ class OrderServiceTest {
 
     private OrderService orderServiceOn(LocalDate date) {
         Clock clock = Clock.fixed(date.atStartOfDay(ZONE).toInstant(), ZONE);
-        return new OrderService(memberRepository, productRepository, couponRepository, paymentGateway, mailGateway, clock);
+        return new OrderService(new MemberService(memberRepository), new ProductService(productRepository), new CouponService(couponRepository), new PointService(new FakeMemberPointRepository()),
+                paymentGateway, mailGateway, clock);
     }
 
     private final OrderService orderService = orderServiceOn(WEDNESDAY);

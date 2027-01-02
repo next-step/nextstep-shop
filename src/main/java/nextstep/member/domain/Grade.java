@@ -2,7 +2,7 @@ package nextstep.member.domain;
 
 import nextstep.common.domain.Money;
 
-/** 회원 등급. 등급마다 할인율과 배송비 면제 여부가 정해져 있다. */
+/** 회원 등급. 등급마다 할인율과 배송비 면제 여부가 정해져 있다. 등급별 포인트 적립률은 포인트 컨텍스트(EarningRate)가 정한다. */
 public enum Grade {
     NORMAL(1.0, false),
     GOLD(0.95, false),

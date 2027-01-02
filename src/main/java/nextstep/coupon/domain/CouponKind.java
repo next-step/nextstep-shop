@@ -1,6 +1,7 @@
 package nextstep.coupon.domain;
 
 import nextstep.common.domain.Money;
+import nextstep.order.domain.CouponPolicy;
 
 import java.util.Arrays;
 

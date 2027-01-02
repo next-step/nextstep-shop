@@ -1,7 +1,6 @@
 package nextstep.product.domain;
 
-import nextstep.common.domain.Money;
-import nextstep.order.domain.Quantity;
+import nextstep.common.domain.Quantity;
 import org.junit.jupiter.api.Test;
 
 import static nextstep.fixture.ProductBuilder.aProduct;
@@ -25,12 +24,5 @@ class ProductTest {
 
         assertThat(product.hasStock(new Quantity(7))).isTrue();
         assertThat(product.hasStock(new Quantity(8))).isFalse();
-    }
-
-    @Test
-    void 수량만큼의_가격을_계산한다() {
-        Product product = aProduct().price(20_000).build();
-
-        assertThat(product.priceOf(new Quantity(3))).isEqualTo(new Money(60_000));
     }
 }
